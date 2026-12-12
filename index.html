@@ -90,6 +90,17 @@ ul.list{list-style:none;margin:0;padding:0;display:grid;gap:8px}
 .toast b{display:block;font:700 19px/1.15 Oswald,sans-serif;text-transform:uppercase}
 .toast span{font-size:15px}
 [hidden]{display:none!important}
+#v-map{margin:-14px -16px 0}
+#map{height:calc(100dvh - 260px);min-height:380px;background:var(--line)}
+.mapbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;padding:10px 16px;font-size:14px;color:var(--mute)}
+.mapbar .btn2{min-height:40px}
+.key{display:inline-flex;align-items:center;gap:5px}
+.key i{display:inline-block;width:14px;height:14px;border-radius:50%;border:2px solid var(--blue);background:var(--gold)}
+.key i.r{background:var(--red)}.key i.t{border-radius:5px;background:var(--blue);border-color:var(--gold)}
+.town{background:var(--blue);color:var(--gold);border:2px solid var(--gold);border-radius:8px;font:700 13px/24px Oswald,sans-serif;text-align:center;box-shadow:0 2px 6px #0005}
+.town.r{background:var(--red);color:#fff;border-color:#fff}
+.leaflet-container{font:inherit}
+.me{width:18px;height:18px;border-radius:50%;background:#2a7de1;border:3px solid #fff;box-shadow:0 0 0 2px #2a7de166,0 2px 6px #0006}
 </style>
 </head>
 <body>
@@ -105,6 +116,7 @@ ul.list{list-style:none;margin:0;padding:0;display:grid;gap:8px}
 
 <nav class="wrap" role="tablist">
   <button role="tab" id="t-near" aria-selected="true">Nearby</button>
+  <button role="tab" id="t-map" aria-selected="false">Map</button>
   <button role="tab" id="t-log" aria-selected="false">Alerts</button>
   <button role="tab" id="t-all" aria-selected="false">Search</button>
   <button role="tab" id="t-set" aria-selected="false">Settings</button>
@@ -114,6 +126,16 @@ ul.list{list-style:none;margin:0;padding:0;display:grid;gap:8px}
   <section id="v-near">
     <p class="note" id="nearNote">Tap “I just passed a marker” or start tracking to see the markers around you.</p>
     <ul class="list" id="nearList"></ul>
+  </section>
+  <section id="v-map" hidden>
+    <div id="map" aria-label="Map of historic markers"></div>
+    <div class="mapbar">
+      <button class="btn2" id="meBtn">Center on me</button>
+      <label class="chip"><input type="checkbox" id="follow" checked> Follow me</label>
+      <span class="key"><i></i>Exact spot</span>
+      <span class="key"><i class="r"></i>Revolution</span>
+      <span class="key"><i class="t"></i>Town (count)</span>
+    </div>
   </section>
   <section id="v-log" hidden>
     <p class="note">Markers you were alerted to this trip. Tap one to read it.</p>
@@ -259,8 +281,8 @@ document.addEventListener('click',e=>{
 window.addEventListener('hashchange',()=>{const h=location.hash.match(/^#m(\d+)$/),g=location.hash.match(/^#g(\d+)$/);if(h)openCard(+h[1]);else if(g)openGroup(+g[1])});
 
 // ---------- tabs ----------
-const tabs=['near','log','all','set'];
-tabs.forEach(t=>$('t-'+t).onclick=()=>{tabs.forEach(u=>{$('v-'+u).hidden=u!==t;$('t-'+u).setAttribute('aria-selected',u===t)});if(t==='all')renderAll()});
+const tabs=['near','map','log','all','set'];
+tabs.forEach(t=>$('t-'+t).onclick=()=>{tabs.forEach(u=>{$('v-'+u).hidden=u!==t;$('t-'+u).setAttribute('aria-selected',u===t)});if(t==='all')renderAll();if(t==='map')showMap()});
 ['q','county','revOnly'].forEach(i=>$(i).addEventListener('input',renderAll));
 
 // ---------- settings ----------
@@ -278,19 +300,19 @@ function status(t,err){$('status').textContent=t;$('status').className='status'+
 function geoErr(e){status(e.code===1?'Location permission was denied. Allow location for this site in your phone settings.':e.code===3?'Still looking for GPS…':'Couldn’t get your location: '+e.message,e.code!==3)}
 
 // ---------- find now ----------
-function findNow(quiet){
+function findNow(quiet,stay){
   if(!navigator.geolocation){status('This browser has no GPS access.',1);return}
   status('Finding your location…');
   navigator.geolocation.getCurrentPosition(p=>{
     setPos(p);status(`Found you. The closest marker is ${fmt(nearby(pos,1)[0].d.m)} away.`);
-    $('t-near').click();
+    if(!stay)$('t-near').click();
     const L=nearby(pos,6);
     if(!quiet){const best=L.find(x=>!x.m.ap&&x.d.m<600);if(best)openCard(best.m.id)}
   },geoErr,{enableHighAccuracy:true,timeout:20000,maximumAge:5000});
 }
 $('find').onclick=()=>{unlockAudio();findNow(false)};
 
-function setPos(p){pos={lat:p.coords.latitude,lon:p.coords.longitude,acc:p.coords.accuracy||50,t:p.timestamp};renderNear()}
+function setPos(p){pos={lat:p.coords.latitude,lon:p.coords.longitude,acc:p.coords.accuracy||50,t:p.timestamp};renderNear();mapPos()}
 
 // ---------- tracking ----------
 async function start(){
@@ -358,6 +380,45 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState===
 
 navigator.serviceWorker?.addEventListener('message',e=>{if(e.data?.url)location.hash=new URL(e.data.url,location.href).hash});
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+
+// ---------- map ----------
+let map=null,meDot=null,meRing=null,leafletP=null;
+function loadLeaflet(){
+  if(leafletP)return leafletP;
+  leafletP=new Promise((ok,no)=>{
+    const l=document.createElement('link');l.rel='stylesheet';l.href='https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';document.head.appendChild(l);
+    const s=document.createElement('script');s.src='https://unpkg.com/leaflet@1.9.4/dist/leaflet.js';s.onload=ok;s.onerror=()=>{leafletP=null;no()};document.head.appendChild(s);
+  });
+  return leafletP;
+}
+async function showMap(){
+  if(map){map.invalidateSize();return}
+  $('map').innerHTML='<p class="empty">Loading map…</p>';
+  try{await loadLeaflet()}catch{$('map').innerHTML='<p class="empty">The map needs an internet connection. Try again when you have signal.</p>';return}
+  $('map').innerHTML='';
+  map=L.map('map',{zoomControl:true}).setView(pos?[pos.lat,pos.lon]:[42.75,-73.9],pos?12:9);
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}).addTo(map);
+  groups.forEach((g,gi)=>{
+    const rev=g.ids.some(i=>M[i].r),n=g.ids.length,w=n>9?34:26;
+    L.marker([g.lat,g.lon],{icon:L.divIcon({className:'',html:`<div class="town${rev?' r':''}" style="width:${w}px">${n}</div>`,iconSize:[w,28],iconAnchor:[w/2,14]}),title:`${g.name}: ${n} markers`,keyboard:true})
+      .on('click',()=>openGroup(gi)).addTo(map);
+  });
+  M.filter(m=>!m.ap).forEach(m=>{
+    L.circleMarker([m.lat,m.lon],{radius:9,color:'#1d3f8a',weight:3,fillColor:m.r?'#c8372d':'#f4c430',fillOpacity:1})
+      .bindTooltip(m.n).on('click',()=>openCard(m.id)).addTo(map);
+  });
+  map.on('dragstart',()=>{$('follow').checked=false});
+  mapPos(true);
+}
+function mapPos(force){
+  if(!map||!pos)return;
+  const ll=[pos.lat,pos.lon];
+  if(!meDot){meRing=L.circle(ll,{radius:pos.acc,color:'#2a7de1',weight:1,fillOpacity:.12,interactive:false}).addTo(map);
+    meDot=L.marker(ll,{icon:L.divIcon({className:'',html:'<div class="me"></div>',iconSize:[18,18],iconAnchor:[9,9]}),interactive:false,zIndexOffset:1000}).addTo(map)}
+  else{meDot.setLatLng(ll);meRing.setLatLng(ll).setRadius(pos.acc)}
+  if(force||$('follow').checked)map.setView(ll,force?Math.max(map.getZoom(),13):map.getZoom());
+}
+$('meBtn').onclick=()=>{$('follow').checked=true;if(pos)mapPos(true);else findNow(true,true)};
 
 load();
 }

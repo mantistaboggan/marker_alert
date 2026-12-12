@@ -25,6 +25,7 @@ Allow Location and Notifications when it asks.
 ## Using it
 - **Tracking on/off:** the big yellow button. While it's on, you get a banner, a chime and a phone notification near a marker. Tap any of them to open the marker's card.
 - **I just passed a marker:** works with tracking off. It gets your GPS position once and lists the closest markers. If a marker with an exact location is within about 600 m, its card opens straight away.
+- **Map:** shows every marker on a street map. Gold dots are markers with exact locations, red ones are Revolution markers, and blue boxes are towns, with the number of markers listed there. Tap any of them to open its card. A blue dot shows where you are, and "Follow me" keeps the map centered on you while you drive. The map needs a data connection; everything else works offline.
 - **Search:** search by name, text, road or town. You can filter by county or show Revolution markers only.
 
 ## Things to know
