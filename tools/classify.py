@@ -16,6 +16,7 @@ ERIE=rx('erie canal','erie barge','enlarged erie','clinton.?s ditch','barge cana
 OTHERCANAL=rx('delaware aqueduct','roebling','lakes to locks','champlain canal','delaware (?:&|and) hudson','d (?:&|and) h canal','chenango canal','black river canal','oswego canal','cayuga.seneca','genesee valley canal','crooked lake canal','chemung canal','morris canal','farmington canal','blackstone canal','middlesex canal','cumberland and oxford','hampshire (?:&|and) hampden','windsor locks','connecticut river','south hadley','enfield','glens falls feeder','feeder canal','junction canal','delaware (?:&|and) raritan','union canal')
 MEM=rx('memorial','monument','honor roll','roll of honor','veterans?','statue','in memory','in memoriam','dedicated to (?:the )?(?:memory|men|those)','cenotaph','obelisk','bust of','commemorat','tablet','plaque','who (?:served|died|gave|fell)','gold star','fallen')
 NATR=rx(r'lakes?\b',r'river\b',r'creek\b',r'brook\b',r'falls\b','waterfall','cascade',r'mountains?\b',r'mount\b',r'mt\.',r'peak\b','summit','gorge','ravine','chasm','canyon',r'caves?\b','cavern','mineral spring','sulphur spring','geyser',r'forests?\b',r'woods\b','woodland',r'trees?\b',r'elms?\b',r'oaks?\b',r'pines?\b',r'maples?\b','hemlock','chestnut','geolog','glaci','ice age',r'boulder','fossil','rock formation',r'ledges?\b',r'cliffs?\b','wildlife',r'birds?\b','eagle','beaver','moose',r'bears?\b',r'deer\b','fish hatchery',r'nature\b','natural','preserve','sanctuary',r'swamp\b',r'marsh\b','wetland','bog\b',r'islands?\b',r'notch\b',r'ponds?\b','hiking','conservation','botan','naturalist','wildflower','arboretum',r'garden\b','scenic','vista','overlook','landscape','watershed','aquifer','reservoir',r'beach\b','dune','tidal','earthquake','meteor','adirondack','catskill','state forest','forest preserve','environment','ecolog')
+TRANS=rx('king.?s (?:highway|road)','post road','military road','old road','plank road','stage ?road','wagon road','toll road','turnpike','toll ?gate','highway','route \\d','stage ?coach','stage (?:line|route|stop)','railroad','railway','rail\b','rails\b','railyard','depot','train','locomotive','station\b','trolley','streetcar','street railway','interurban','subway','ferry','ferries','bridge','covered bridge','causeway','tunnel','canal','towpath','aqueduct','lock\b','packet boat','steamboat','steamship','steamer','sloop','schooner','wharf','wharves','dock\b','landing\b','harbor','harbour','port of','lighthouse','shipyard','boat ?building','carriage','wagon','automobile','motor','bus\b','airport','airfield','air field','aviation','airplane','aircraft','flight','blimp','dirigible','balloon','trail\b','portage','carry\b','ford\b','crossroads','tavern stand')
 YEAR=re.compile(r'\b(1[5-9]\d\d|20[0-2]\d)\b')
 def classify(m):
   text=' '.join(str(m.get(k,'')) for k in ('n','d'))
@@ -48,14 +49,15 @@ def classify(m):
   if TOWN.search(text): k.add('T')
   if ERIE.search(text) and m.get('st','NY')=='NY' and not OTHERCANAL.search(text): k.add('E')
   if MEM.search(text): k.add('M')
+  if TRANS.search(re.sub(r'underground rail\w*','',text,flags=re.I)): k.add('V')
   if re.search(r'(?:war|veterans?|soldiers?|sailors|honor roll|roll of honor|in memory|memorial bench)',text,re.I) and re.search(r'memorial|monument|honor roll|roll of honor|in memory',text,re.I):
-    k.discard('T');k.discard('N');k.discard('L')
+    k.discard('T');k.discard('N');k.discard('L');k.discard('V')
     if not k: k.add('M')
   if NATR.search(text) and not k&set('C12H') and not re.search(r'memorial|monument|honor roll|veteran|u\.?s\.?s\.? |church|regiment|soldier',text,re.I): k.add('N')
   if not k: k.add('U')
   return ''.join(sorted(k))
 for m in M: m['k']=classify(m)
-names={'P':'Pre-Revolution','F':'French & Indian War','R':'Revolution','O':'Post-Revolution','C':'Civil War','1':'WWI','2':'WWII','I':'Interesting','H':'Churches','L':'Local & family history','N':'Nature','T':'Town & city history','E':'Erie Canal','M':'Memorials & monuments','U':'Uncategorized'}
+names={'P':'Pre-Revolution','F':'French & Indian War','R':'Revolution','O':'Post-Revolution','C':'Civil War','1':'WWI','2':'WWII','I':'Interesting','H':'Churches','L':'Local & family history','N':'Nature','T':'Town & city history','E':'Erie Canal','M':'Memorials & monuments','V':'Transportation','U':'Uncategorized'}
 for grp,sel in (('yours',[m for m in M if not m.get('x')]),('hmdb',[m for m in M if m.get('x')])):
   c=collections.Counter(ch for m in sel for ch in m['k'])
   print(grp,len(sel),{names[k]:v for k,v in sorted(c.items(),key=lambda x:-x[1])})
