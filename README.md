@@ -1,6 +1,6 @@
 # Marker Alert
 
-A phone web app that alerts you when you drive near a New York State historic marker and shows the marker's text on a card. The data is the "All Markers" sheet from your Roadside Revolution workbook (820 markers in 11 counties), combined with the HMdb (Historical Marker Database) export for the Capital District region. 278 of your markers were matched to HMdb by name and town and now use HMdb's GPS coordinates. HMdb's other 1,764 markers in Albany, Saratoga, Schenectady, Rensselaer, Washington and Warren counties were added too. Their cards link to HMdb for the full text.
+A phone web app that alerts you when you drive near a New York State historic marker and shows the marker's text on a card. The data is the "All Markers" sheet from your Roadside Revolution workbook (820 markers in 11 counties), combined with the HMdb (Historical Marker Database) export for the Capital District region. 278 of your markers were matched to HMdb by name and town and now use HMdb's GPS coordinates. HMdb's other markers were added too: 1,764 in Albany, Saratoga, Schenectady, Rensselaer, Washington and Warren counties, and 893 from the Adirondacks & North Country region (Essex, St. Lawrence, Jefferson, Clinton, Franklin, Lewis and Hamilton counties). Their cards link to HMdb for the full text.
 
 ## Put it on your phone (about 5 minutes)
 
