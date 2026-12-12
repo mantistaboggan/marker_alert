@@ -104,7 +104,7 @@ ul.list{list-style:none;margin:0;padding:0;display:grid;gap:8px}
 <body>
 <header><div class="wrap">
   <h1>Marker Alert</h1>
-  <p class="sub">Historic markers across upstate New York</p>
+  <p class="sub">Historic markers of upstate New York &amp; New England</p>
   <div class="big">
     <button class="toggle" id="tog" aria-pressed="false"><span class="dot"></span><span><b id="togT">Tracking off</b><small id="togS">Tap to start road alerts</small></span></button>
     <button class="find" id="find">I just passed a marker</button>
@@ -162,7 +162,7 @@ ul.list{list-style:none;margin:0;padding:0;display:grid;gap:8px}
         <select id="sTR"><option value="800">½ mile</option><option value="1600">1 mile</option><option value="3200">2 miles</option></select>
       </label>
       <label class="inl"><input type="checkbox" id="sRev"><span>Only alert for Revolution markers<br><small>Uses the “Revolution” column from your spreadsheet.</small></span></label>
-      <label class="inl"><input type="checkbox" id="sX"><span>Show other markers from HMdb<br><small>About 11,500 markers across upstate New York from the Historical Marker Database that aren’t in your spreadsheet. Their full text is on HMdb, linked from each card.</small></span></label>
+      <label class="inl"><input type="checkbox" id="sX"><span>Show other markers from HMdb<br><small>About 22,700 markers across upstate New York and New England from the Historical Marker Database that aren’t in your spreadsheet. Their full text is on HMdb, linked from each card.</small></span></label>
       <label class="inl"><input type="checkbox" id="sXA"><span>Alert me for those HMdb markers too</span></label>
       <label class="inl"><input type="checkbox" id="sSound"><span>Chime and vibrate on alerts</span></label>
       <label class="inl"><input type="checkbox" id="sWake"><span>Keep screen on while tracking<br><small>Browsers pause GPS when the screen locks, so leave this on for driving.</small></span></label>
@@ -205,7 +205,7 @@ async function load(){
   const by={};
   for(const m of M){if(!m.ap)continue;const k=m.lat+','+m.lon;(by[k]||(by[k]={k,lat:m.lat,lon:m.lon,ids:[],name:m.m,county:m.c})).ids.push(m.id)}
   groups=Object.values(by);
-  [...new Set(M.map(m=>m.c))].sort().forEach(c=>$('county').insertAdjacentHTML('beforeend',`<option>${esc(c)}</option>`));
+  [...new Set(M.map(cty).filter(Boolean))].sort((a,b)=>(a.includes('(')-b.includes('('))||a.localeCompare(b)).forEach(c=>$('county').insertAdjacentHTML('beforeend',`<option>${esc(c)}</option>`));
   renderAll();renderLog();
   const h=location.hash.match(/^#m(\d+)$/);if(h)openCard(+h[1]);
   const g=location.hash.match(/^#g(\d+)$/);if(g)openGroup(+g[1]);
@@ -218,6 +218,7 @@ function row(m,d){
   const extra=d!=null?`<span class="d">${fmt(d.m)}<small>${dir(d.b)}${m.ap?' · approx.':''}</small></span>`:'';
   return `<li><button class="row" data-id="${m.id}"><span class="sign" aria-hidden="true"></span><span class="t"><b>${esc(m.n)}${m.r?'<span class="tag rev">Revolution</span>':''}${m.x?'<span class="tag">HMdb</span>':''}${m.miss?'<span class="tag">missing?</span>':''}${m.fx?'<span class="tag" style="background:#1f9d5533">your spot</span>':''}</b><span>${esc(m.a||'')}${m.a?' · ':''}${esc(m.m)}</span></span>${extra}</button></li>`;
 }
+const cty=m=>m.c?m.c+(m.st?` (${m.st})`:''):'';
 const vis=()=>S.xShow?M:M.filter(m=>!m.x);
 function nearby(p,n=40){
   return vis().map(m=>({m,d:{m:dist(p.lat,p.lon,m.lat,m.lon),b:bearing(p.lat,p.lon,m.lat,m.lon)}})).sort((a,b)=>a.d.m-b.d.m).slice(0,n);
@@ -234,7 +235,7 @@ function renderNear(){
 }
 function renderAll(){
   const q=$('q').value.trim().toLowerCase(),c=$('county').value,rv=$('revOnly').checked;
-  let L=vis().filter(m=>(!c||m.c===c)&&(!rv||m.r)&&(!q||(m.n+' '+m.d+' '+m.a+' '+m.m).toLowerCase().includes(q)));
+  let L=vis().filter(m=>(!c||cty(m)===c)&&(!rv||m.r)&&(!q||(m.n+' '+(m.d||'')+' '+(m.a||'')+' '+m.m+' '+(m.st||'')).toLowerCase().includes(q)));
   if(pos)L=L.map(m=>({m,d:{m:dist(pos.lat,pos.lon,m.lat,m.lon),b:bearing(pos.lat,pos.lon,m.lat,m.lon)}})).sort((a,b)=>a.d.m-b.d.m);
   else L=L.map(m=>({m,d:null}));
   $('allNote').textContent=`${L.length} of ${vis().length} markers${pos?', closest first':''}`+(L.length>200?' (showing 200)':'');
@@ -260,7 +261,7 @@ function openCard(id){
   <div class="plaque"><h2>${esc(m.n)}</h2>${m.d?`<p>${esc(m.d)}</p>`:''}${m.x?`<p class="who">Full marker text on HMdb</p>`:''}</div><div class="post"></div>
   <dl class="facts">
     <div><dt>Location</dt><dd>${esc(m.a||'Not listed')}</dd></div>
-    <div><dt>Town</dt><dd>${esc(m.m)}, ${esc(m.c)} County</dd></div>
+    <div><dt>Town</dt><dd>${esc(m.m)}${m.c?`, ${esc(m.c)} County`:''}${m.st?`, ${esc(m.st)}`:''}</dd></div>
     ${d?`<div><dt>Distance</dt><dd>${esc(d)}${m.ap?' (to town center)':''}</dd></div>`:''}
     ${m.by||m.yr?`<div><dt>Erected</dt><dd>${esc([m.yr,m.by].filter(Boolean).join(' by '))}</dd></div>`:''}
     ${m.r?`<div><dt>Project</dt><dd><span class="tag rev" style="margin:0">Revolution</span></dd></div>`:''}
@@ -455,13 +456,19 @@ async function showMap(){
       .bindTooltip(m.n+' (approx.)').on('click',()=>openCard(id)).addTo(map);
   }));
   // Thousands of HMdb dots: only draw them once zoomed in to town level, so the map stays quick.
-  const xl=L.layerGroup();
-  if(S.xShow)M.filter(m=>m.x).forEach(m=>{
-    L.circleMarker([m.lat,m.lon],{renderer:cv,radius:6,color:'#1d3f8a',weight:2,fillColor:'#9fb6e6',fillOpacity:.9})
-      .bindTooltip(m.n+' (HMdb)').on('click',()=>openCard(m.id)).addTo(xl);
-  });
-  const xz=()=>{const on=map.getZoom()>=11;if(on&&!map.hasLayer(xl))xl.addTo(map);if(!on&&map.hasLayer(xl))map.removeLayer(xl);$('xhint').hidden=on||!S.xShow};
-  map.on('zoomend',xz);
+  // and then only the ones in (or just around) the visible area.
+  map.createPane('xp').style.zIndex=390;const cvx=L.canvas({pane:'xp',padding:.5,tolerance:6});
+  const xl=L.layerGroup().addTo(map),xm=new Map(),XS=S.xShow?M.filter(m=>m.x):[];
+  const xz=()=>{
+    const on=map.getZoom()>=11;$('xhint').hidden=on||!S.xShow;
+    if(!on){xl.clearLayers();xm.clear();return}
+    const b=map.getBounds().pad(.5),keep=new Set();
+    for(const m of XS){if(!b.contains([m.lat,m.lon]))continue;keep.add(m.id);
+      if(!xm.has(m.id)){const c=L.circleMarker([m.lat,m.lon],{renderer:cvx,radius:6,color:'#1d3f8a',weight:2,fillColor:'#9fb6e6',fillOpacity:.9})
+        .bindTooltip(m.n+' (HMdb)').on('click',()=>openCard(m.id));xm.set(m.id,c);xl.addLayer(c)}}
+    for(const [id,c] of xm)if(!keep.has(id)){xl.removeLayer(c);xm.delete(id)}
+  };
+  map.on('moveend',xz);
   M.filter(m=>!m.ap&&!m.x).forEach(m=>{
     L.circleMarker([m.lat,m.lon],{renderer:cv,radius:9,color:'#1d3f8a',weight:3,fillColor:m.r?'#c8372d':'#f4c430',fillOpacity:1})
       .bindTooltip(m.n).on('click',()=>openCard(m.id)).addTo(map);
