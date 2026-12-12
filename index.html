@@ -59,7 +59,7 @@ ul.list{list-style:none;margin:0;padding:0;display:grid;gap:8px}
 .grp h3{margin:0 0 6px;font:700 18px/1.2 Oswald,sans-serif;text-transform:uppercase;color:light-dark(var(--blue),var(--gold))}
 .empty{padding:28px 10px;text-align:center;color:var(--mute)}
 .settings{display:grid;gap:12px}
-.settings label{display:grid;gap:4px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px}
+.settings label,.settings .box{display:grid;gap:4px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px}
 .settings label.inl{display:flex;align-items:center;gap:10px}
 .settings label.inl input{width:22px;height:22px;accent-color:var(--blue);flex:none}
 .settings select{min-height:44px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:0 8px;font-size:16px}
@@ -168,6 +168,7 @@ ul.list{list-style:none;margin:0;padding:0;display:grid;gap:8px}
       <label class="inl"><input type="checkbox" id="sWake"><span>Keep screen on while tracking<br><small>Browsers pause GPS when the screen locks, so leave this on for driving.</small></span></label>
       <label class="inl"><input type="checkbox" id="sAuto"><span>When I open the app with tracking off, find nearby markers right away</span></label>
       <p class="note" id="notifNote"></p>
+      <div class="box"><b>Saved marker spots</b><small id="fixN"></small><button class="btn2" id="fixExport" hidden>Share my saved spots</button></div>
       <p><button class="btn2" id="testAlert">Send a test alert</button></p>
     </div>
   </section>
@@ -184,6 +185,7 @@ const store={get(k,d){try{const v=localStorage.getItem('ma.'+k);return v==null?d
 
 const S=Object.assign({R:200,town:true,TR:1600,rev:false,sound:true,wake:true,auto:true,xShow:true,xAlert:false},store.get('settings',{}));
 let M=[],groups=[],pos=null,watchId=null,wakeLock=null,audio=null;
+let fixes=store.get('fixes',{});       // id -> {lat,lon,acc,t,n}
 let log=store.get('log',[]);            // [{id|g, t}]
 const alerted=store.get('alerted',{});  // key -> time
 const COOLDOWN=4*3600e3;
@@ -198,6 +200,8 @@ function fmt(m){const mi=m/1609.34;return mi<0.1?Math.round(m*3.281)+' ft':mi<10
 // ---------- data ----------
 async function load(){
   try{const r=await fetch('markers.json');M=await r.json()}catch(e){status('Could not load marker data.',1);return}
+  for(const id in fixes){const m=M[id],f=fixes[id];if(m&&m.n===f.n){m.orig=m.orig||{lat:m.lat,lon:m.lon,ap:m.ap};m.lat=f.lat;m.lon=f.lon;m.ap=false;m.fx=f}}
+  fixCount();
   const by={};
   for(const m of M){if(!m.ap)continue;const k=m.lat+','+m.lon;(by[k]||(by[k]={k,lat:m.lat,lon:m.lon,ids:[],name:m.m,county:m.c})).ids.push(m.id)}
   groups=Object.values(by);
@@ -212,7 +216,7 @@ async function load(){
 // ---------- rendering ----------
 function row(m,d){
   const extra=d!=null?`<span class="d">${fmt(d.m)}<small>${dir(d.b)}${m.ap?' · approx.':''}</small></span>`:'';
-  return `<li><button class="row" data-id="${m.id}"><span class="sign" aria-hidden="true"></span><span class="t"><b>${esc(m.n)}${m.r?'<span class="tag rev">Revolution</span>':''}${m.x?'<span class="tag">HMdb</span>':''}${m.miss?'<span class="tag">missing?</span>':''}</b><span>${esc(m.a||'')}${m.a?' · ':''}${esc(m.m)}</span></span>${extra}</button></li>`;
+  return `<li><button class="row" data-id="${m.id}"><span class="sign" aria-hidden="true"></span><span class="t"><b>${esc(m.n)}${m.r?'<span class="tag rev">Revolution</span>':''}${m.x?'<span class="tag">HMdb</span>':''}${m.miss?'<span class="tag">missing?</span>':''}${m.fx?'<span class="tag" style="background:#1f9d5533">your spot</span>':''}</b><span>${esc(m.a||'')}${m.a?' · ':''}${esc(m.m)}</span></span>${extra}</button></li>`;
 }
 const vis=()=>S.xShow?M:M.filter(m=>!m.x);
 function nearby(p,n=40){
@@ -263,8 +267,13 @@ function openCard(id){
   </dl>
   ${m.miss?`<div class="warn">HMdb lists this marker as “${esc(m.miss.toLowerCase())}”. It may no longer be standing.</div>`:''}
   ${m.ap?`<div class="warn">This marker’s position is approximate (town level). Directions search for the location text instead.</div>`:''}
+  ${m.fx?`<div class="warn" style="background:#1f9d5522">You saved this marker’s spot on ${esc(new Date(m.fx.t).toLocaleDateString())} (accurate to about ${esc(fmt(m.fx.acc))}).</div>`:''}
+  <div class="acts" style="margin-bottom:8px"><button class="${m.ap?'pri':'sec'}" id="fixBtn">${m.fx?'Save this spot again':'I’m at this marker: save this spot'}</button>${m.fx?'<button class="sec" id="unfix">Undo saved spot</button>':''}</div>
+  <p class="note" id="fixMsg">${m.ap?'This marker only has a rough location. Standing at the sign? Tap above to record its exact spot.':''}</p>
   <div class="acts"><a class="pri" href="${esc(mapsUrl(m))}" target="_blank" rel="noopener">Directions</a>${m.hm?`<a class="${m.x?'pri':'sec'}" href="https://www.hmdb.org/m.asp?m=${esc(m.hm)}" target="_blank" rel="noopener">${m.x?'Read on HMdb':'HMdb page'}</a>`:''}${m.u?`<a class="sec" href="${esc(m.u)}" target="_blank" rel="noopener">Source list</a>`:''}<button class="sec" id="cp">Copy text</button></div>`;
   $('x').onclick=closeSheet;
+  $('fixBtn').onclick=()=>saveSpot(m);
+  if($('unfix'))$('unfix').onclick=()=>{delete fixes[m.id];store.set('fixes',fixes);const o=m.orig;if(o){m.lat=o.lat;m.lon=o.lon;m.ap=o.ap}delete m.fx;rebuild();openCard(m.id)};
   $('cp').onclick=async()=>{try{await navigator.clipboard.writeText(`${m.n}\n${m.d?m.d+'\n':''}${m.a}, ${m.m}, ${m.c} County`);$('cp').textContent='Copied'}catch{$('cp').textContent='Copy not allowed'}};
   $('sheet').classList.add('open');$('x').focus();
   history.replaceState(null,'','#m'+id);
@@ -284,6 +293,39 @@ document.addEventListener('click',e=>{
   if(b.dataset.g!=null)openGroup(+b.dataset.g);else openCard(+b.dataset.id);
 });
 window.addEventListener('hashchange',()=>{const h=location.hash.match(/^#m(\d+)$/),g=location.hash.match(/^#g(\d+)$/);if(h)openCard(+h[1]);else if(g)openGroup(+g[1])});
+
+// ---------- saving a marker's exact spot ----------
+function saveSpot(m){
+  if(!navigator.geolocation){$('fixMsg').textContent='This browser has no GPS access.';return}
+  const msg=$('fixMsg'),btn=$('fixBtn');btn.disabled=true;
+  let best=null,n=0;msg.textContent='Getting a precise GPS fix… hold still for a few seconds.';
+  const done=()=>{navigator.geolocation.clearWatch(w);clearTimeout(tm);btn.disabled=false;
+    if(!best){msg.textContent='Couldn’t get a GPS fix. Try again with a clear view of the sky.';return}
+    const c=best.coords;
+    if(c.accuracy>100){msg.textContent=`GPS is only accurate to about ${fmt(c.accuracy)} right now, so the spot wasn’t saved. Try again in a moment.`;return}
+    m.orig=m.orig||{lat:m.lat,lon:m.lon,ap:m.ap};
+    m.fx={lat:+c.latitude.toFixed(6),lon:+c.longitude.toFixed(6),acc:Math.round(c.accuracy),t:Date.now(),n:m.n};
+    m.lat=m.fx.lat;m.lon=m.fx.lon;m.ap=false;fixes[m.id]=m.fx;store.set('fixes',fixes);
+    rebuild();openCard(m.id);$('fixMsg').textContent='Saved. You’ll now be alerted right at this sign.';};
+  const w=navigator.geolocation.watchPosition(p=>{n++;if(!best||p.coords.accuracy<best.coords.accuracy)best=p;msg.textContent=`Getting a precise GPS fix… now ±${fmt(best.coords.accuracy)}`;if(best.coords.accuracy<=15&&n>=3)done()},
+    e=>{if(e.code===1){msg.textContent='Location permission is off for this site.';navigator.geolocation.clearWatch(w);clearTimeout(tm);btn.disabled=false}},{enableHighAccuracy:true,maximumAge:0,timeout:20000});
+  const tm=setTimeout(done,12000);
+}
+function rebuild(){
+  const by={};
+  for(const m of M){if(!m.ap)continue;const k=m.lat+','+m.lon;(by[k]||(by[k]={k,lat:m.lat,lon:m.lon,ids:[],name:m.m,county:m.c})).ids.push(m.id)}
+  groups=Object.values(by);
+  for(const k in alerted)if(k[0]==='g')delete alerted[k];
+  fixCount();renderNear();renderAll();if(map){map.remove();map=null;meDot=null}
+}
+function fixCount(){const n=Object.keys(fixes).length;$('fixN').textContent=n?`You’ve saved exact spots for ${n} marker${n>1?'s':''}. They’re stored on this phone only. Send them to Claude to add them to the app for good.`:'No saved spots yet. Open a marker’s card while standing at the sign and tap “save this spot.”';$('fixExport').hidden=!n}
+function fixCsv(){return 'id,name,town,county,latitude,longitude,accuracy_m,saved\n'+Object.entries(fixes).map(([id,f])=>{const m=M[id]||{};return [id,f.n,m.m,m.c,f.lat,f.lon,f.acc,new Date(f.t).toISOString()].map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')}).join('\n')}
+$('fixExport').onclick=async()=>{
+  const csv=fixCsv(),file=new File([csv],'marker-spots.csv',{type:'text/csv'});
+  try{if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:'Marker spots'});return}}catch(e){if(e.name==='AbortError')return}
+  try{await navigator.clipboard.writeText(csv);$('fixExport').textContent='Copied to clipboard'}catch{
+    const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download='marker-spots.csv';a.click()}
+};
 
 // ---------- tabs ----------
 const tabs=['near','map','log','all','set'];
