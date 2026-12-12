@@ -7,3 +7,5 @@ How `markers.json` is built:
 
 Keep IDs stable: new HMdb files must be appended after the existing ones, so the IDs of saved spots and alerts stay the same.
 Run from the repository root: `python3 tools/build.py && python3 tools/classify.py write`.
+
+Manual category fixes go in `tools/overrides.json`, keyed by `hm<HMdb id>` or `id<marker id>`; they replace the automatic categories.

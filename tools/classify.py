@@ -2,7 +2,7 @@ import json,re,collections,sys
 P='markers.json'
 M=json.load(open(P))
 def rx(*w): return re.compile(r'\b(?:'+'|'.join(w)+r')',re.I)
-FI=rx(r'french (?:and|&) indian',r'seven years.? war','montcalm','dieskau','abercromb','lord howe','bloody morning scout',r'rogers.? rangers',r'robert rogers','fort carillon','fort william henry','fort george','fort edward','fort ann',r'baron dieskau','king george.?s war','queen anne.?s war','king william.?s war','braddock','amherst','loudoun',r'battle of lake george')
+FI=rx(r'french (?:and|&) indian',r'seven years.? war','montcalm','dieskau','abercromb','lord howe','bloody morning scout',r'rogers.? rangers',r'robert rogers','fort carillon','fort william henry','fort george','fort edward','fort ann',r'baron dieskau','king george.?s war','queen anne.?s war','king william.?s war','braddock','amherst',r'battle of lake george')
 REV=rx('revolution','british (?:retreat|camp|redoubt|entrench|battery|line|position)','redoubt','breymann','general stark','morgan','learned','glover','nixon','jane mccrea','furnival','breastwork','died that the united states','washington (?:stayed|slept|visited|headquarter)','fort neilson','bemis','freeman.?s farm','american period','continental','burgoyne','hessian','tory','tories','loyalist','patriot','minute ?m[ae]n','st\\.? leger','oriskany','gen(?:eral|\\.)? gates','benedict arnold','lafayette','sullivan.clinton','sullivan expedition','knox','brant','butler.?s rangers','tryon','bennington battle','battle of bennington','saratoga battle','battles of saratoga','british (?:army|troops|forces|soldiers|raid)','redcoat','american army','militia','declaration of independence','valley forge','green mountain boys','ethan allen','paul revere','lexington','bunker hill','concord fight','dorchester heights','mutiny','whig','committee of safety','sons of liberty','stamp act','tea party','yorktown','cornwallis','schuyler','herkimer','gansevoort','morgan.?s riflemen','kosciuszko','von steuben','steuben','mohawk valley raid','cherry valley massacre','wyoming massacre','johnstown battle')
 CW=rx('civil war','confedera','union army','union soldier','union navy','grand army','g\\.a\\.r','gettysburg','antietam','fort sumter','appomattox','abraham lincoln','president lincoln','lincoln funeral','lincoln.?s funeral','rebellion','soldiers.? (?:and|&) sailors','regiment.{0,40}186[1-5]','186[1-5].{0,40}regiment','zouave','draft riot','emancipation','u\\.?s\\.? colored troops','ulysses (?:s\\. )?grant','sherman','monitor','ironclad')
 WW1=rx('world war (?:i|1|one)\\b(?!i)','world war i(?!i)','great war','doughboy','armistice','(?:war|served|soldiers?|honor roll|enlist|service|overseas|veterans?).{0,40}191[4-9]','191[4-9].{0,40}(?:war|served|soldiers?|honor roll|enlist|service|overseas|veterans?)','wwi\\b','first world war','argonne','marne','lusitania')
@@ -58,7 +58,12 @@ def classify(m):
   if re.search(r'underground rail',text,re.I): k|={'I','C'};k.discard('U')
   if not k: k.add('U')
   return ''.join(sorted(k))
-for m in M: m['k']=classify(m)
+import os
+OV=json.load(open('tools/overrides.json')) if os.path.exists('tools/overrides.json') else {}
+for m in M:
+  m['k']=classify(m)
+  o=OV.get('hm'+str(m.get('hm',''))) or OV.get('id'+str(m['id']))
+  if o: m['k']=o['k']
 names={'P':'Pre-Revolution','F':'French & Indian War','R':'Revolution','O':'Post-Revolution','C':'Civil War','1':'WWI','2':'WWII','I':'Interesting','H':'Churches','L':'Local & family history','N':'Nature','T':'Town & city history','E':'Erie Canal','M':'Memorials & monuments','V':'Transportation','U':'Uncategorized'}
 for grp,sel in (('yours',[m for m in M if not m.get('x')]),('hmdb',[m for m in M if m.get('x')])):
   c=collections.Counter(ch for m in sel for ch in m['k'])
