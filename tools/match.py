@@ -1,13 +1,13 @@
 import csv,json,re,math,collections,sys
 import glob
 _seen=set();H=[]
-for _f in sorted(glob.glob('hm/hm*.csv')):
+for _f in sorted(glob.glob('tools/hm/hm*.csv')):
   for h in csv.DictReader(open(_f,encoding='utf-8-sig')):
     if h.get('Title') and h.get('Latitude (minus=S)') and h['MarkerID'] not in _seen:
       _seen.add(h['MarkerID']);H.append(h)
 for h in H:
   for k in h: h[k]=h[k] or ''
-M=json.load(open('/home/user/marker-alert/markers.json'))
+M=json.load(open('tools/base-markers.json'))
 print('missing col',collections.Counter(h['Missing'] for h in H))
 STOP=set('the of a an and in on at to by for this here site was is from with as near it its first home built'.split())
 def toks(s): return [w for w in re.findall(r"[a-z0-9]+",s.lower().replace("'","")) if w not in STOP and len(w)>1]

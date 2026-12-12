@@ -39,5 +39,5 @@ for h in H:
   extra+=1
 print('extra hmdb',extra,'total',len(out),'exact now',sum(1 for o in out if not o.get('ap') and not o.get('x')),'approx left',sum(bool(o.get('ap')) for o in out))
 print(collections.Counter(o['c'] for o in out if o.get('ap')))
-with open('/home/user/marker_alert/markers.json','w') as f:
+with open('markers.json','w') as f:
   f.write('[\n'+',\n'.join(json.dumps(x,ensure_ascii=False,separators=(',',':')) for x in out)+'\n]\n')

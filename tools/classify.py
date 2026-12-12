@@ -1,5 +1,5 @@
 import json,re,collections,sys
-P='/home/user/marker_alert/markers.json'
+P='markers.json'
 M=json.load(open(P))
 def rx(*w): return re.compile(r'\b(?:'+'|'.join(w)+r')',re.I)
 FI=rx(r'french (?:and|&) indian',r'seven years.? war','montcalm','dieskau','abercromb','lord howe','bloody morning scout',r'rogers.? rangers',r'robert rogers','fort carillon','fort william henry','fort george','fort edward','fort ann',r'baron dieskau','king george.?s war','queen anne.?s war','king william.?s war','braddock','amherst','loudoun',r'battle of lake george')
