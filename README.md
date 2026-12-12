@@ -1,6 +1,6 @@
 # Marker Alert
 
-A phone web app that alerts you when you drive near a New York State historic marker and shows the marker's text on a card. The data is the "All Markers" sheet from your Roadside Revolution workbook: 820 markers in 11 counties.
+A phone web app that alerts you when you drive near a New York State historic marker and shows the marker's text on a card. The data is the "All Markers" sheet from your Roadside Revolution workbook (820 markers in 11 counties), combined with the HMdb (Historical Marker Database) export for the Capital District region. 278 of your markers were matched to HMdb by name and town and now use HMdb's GPS coordinates. HMdb's other 1,764 markers in Albany, Saratoga, Schenectady, Rensselaer, Washington and Warren counties were added too. Their cards link to HMdb for the full text.
 
 ## Put it on your phone (about 5 minutes)
 
@@ -29,6 +29,6 @@ Allow Location and Notifications when it asks.
 - **Search:** search by name, text, road or town. You can filter by county or show Revolution markers only.
 
 ## Things to know
-- **Most locations are approximate.** Only 55 of the 820 markers have exact coordinates in the spreadsheet. The rest are placed at the center of their town. For those, the app alerts you when you enter the town ("Entering Ballston: 12 markers") instead of at each sign. Add real latitude/longitude to the workbook and the app will alert at those signs too.
+- **Some locations are still approximate.** 304 of your 820 markers have exact coordinates. The other 516 are placed at the center of their town. Most of those are in Columbia, Montgomery, Fulton, Greene and Schoharie counties, which the HMdb export didn't cover. For those, the app alerts you when you enter the town ("Entering Ballston: 12 markers") instead of at each sign. Add real latitude/longitude to the workbook and the app will alert at those signs too.
 - **Keep the app open while driving.** Web apps lose GPS when the screen locks or you switch to another app. "Keep screen on" (in Settings) stops the screen from locking. Alerts with the phone in your pocket would need a native iOS or Android app.
 - **Updating the data:** replace `markers.json` and upload the folder again.
