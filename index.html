@@ -311,7 +311,7 @@ function openCard(id){
   const m=M[id];if(!m)return;
   const d=pos?`${fmt(dist(pos.lat,pos.lon,m.lat,m.lon))} ${dir(bearing(pos.lat,pos.lon,m.lat,m.lon))} of you`:'';
   $('panel').innerHTML=`<button class="close" id="x" aria-label="Close">×</button>
-  <div class="plaque"><h2>${esc(m.n)}</h2>${m.d?`<p>${esc(m.d)}</p>`:''}${m.x?`<p class="who">Full marker text on HMdb</p>`:''}</div><div class="post"></div>
+  <div class="plaque"><h2>${esc(m.n)}</h2>${m.d?`<p>${esc(m.d)}</p>`:''}${m.x&&!m.wt?`<p class="who">Full marker text on HMdb</p>`:''}${m.wt?`<p class="who">Text from Wikipedia’s list of state markers</p>`:''}</div><div class="post"></div>
   <dl class="facts">
     <div><dt>Location</dt><dd>${esc(m.a||'Not listed')}</dd></div>
     <div><dt>Town</dt><dd>${esc(m.m)}${m.c?`, ${esc(m.c)} County`:''}${m.st?`, ${esc(m.st)}`:''}</dd></div>
