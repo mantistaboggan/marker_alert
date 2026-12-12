@@ -255,7 +255,7 @@ function row(m,d){
   const extra=d!=null?`<span class="d">${fmt(d.m)}<small>${dir(d.b)}${m.ap?' · approx.':''}</small></span>`:'';
   return `<li><button class="row" data-id="${m.id}"><span class="sign" aria-hidden="true"></span><span class="t"><b>${esc(m.n)}${m.r?'<span class="tag rev">Revolution</span>':''}${m.x?'<span class="tag">HMdb</span>':''}${m.miss?'<span class="tag">missing?</span>':''}${m.fx?'<span class="tag" style="background:#1f9d5533">your spot</span>':''}</b><span>${esc(m.a||'')}${m.a?' · ':''}${esc(m.m)}</span></span>${extra}</button></li>`;
 }
-const CATS=[['R','Revolution'],['F','French & Indian War'],['P','Pre-Revolution'],['O','Post-Revolution'],['C','Civil War'],['1','WWI'],['2','WWII'],['I','Interesting events'],['H','Churches'],['U','Uncategorized']];
+const CATS=[['R','Revolution'],['F','French & Indian War'],['P','Pre-Revolution'],['O','Post-Revolution'],['C','Civil War'],['1','WWI'],['2','WWII'],['I','Interesting events'],['H','Churches'],['L','Local & family history'],['U','Uncategorized']];
 const CN=Object.fromEntries(CATS);
 let CF=new Set(store.get('cats',[]));
 if(S.rev){CF=new Set(['R']);S.catAlert=true;delete S.rev;store.set('cats',[...CF]);store.set('settings',S)}

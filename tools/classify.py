@@ -10,6 +10,7 @@ WW2=rx('world war (?:ii|2|two)','wwii','ww ?2','second world war','pearl harbor'
 CH=rx('church','chapel','meeting ?house','parish','congregation','synagogue','cathedral','methodist','baptist','lutheran','presbyterian','episcopal','quaker','friends meeting','catholic','reformed (?:dutch|protestant)','dutch reformed','shaker','parsonage','manse','rectory','minister','pastor','reverend','rev\\. ','bishop','priest','shrine','abbey','convent','monastery','camp meeting','universalist','unitarian','mormon','latter.day','mennonite','moravian','huguenot','seminary')
 INT=rx('disaster','flood','great fire','destroyed by fire','burned','explosion','explod','tornado','hurricane','blizzard','earthquake','meteor','wreck','shipwreck','crash','accident','murder','killed','duel','hanged','hanging','execut','kidnap','robbery','robbed','spy','treason','legend','ghost','haunt','sea serpent','hermit','witch','invent','patent','discover','world.?s first','first in (?:the|america|the world|the nation|the united states)','first (?:successful|public|practical|free|woman|women|female|black|african)','birthplace','born here','record','balloon','aviat','airplane','first flight','riot','strike','underground railroad','fugitive slave','abolition','suffrag','women.?s rights','famous','visited here','slept here','circus','epidemic','smallpox','cholera','eclipse','ice storm','avalanche','landslide','dam (?:broke|burst|failure)','last ','oldest','largest','only ')
 NAT=rx('indian','native people','native american','mohawk river carry','sir william johnson','indian trail','indian castle','algonk','iroquois','mohican','mahican','native american','wigwam','archaic','prehistoric','patroon','dutch (?:settle|trad|colon|explor|famil)','new netherland','colonial','manor of','fort orange','fort nassau','palatine','first settle','settled (?:in )?1[67]','early settler')
+LOC=rx('home of','homestead',r'(?<!block )(?<!court )(?<!meeting )(?<!light)(?<!custom )(?<!state )(?<!guard)(?<!powder )house','farm','family','settler','settled','founder','founded','named (?:for|after|in honor)','cemetery','burying ground','burial','grave','buried','store','tavern','inn','mill','school','academy','post office','town hall','village','hamlet','corners','physician','doctor','lived','resided','residence','born','birthplace','native of','son of','daughter of','descendant','ancestral','estate','manor','tollgate','toll gate','blacksmith','tannery','factory','foundry','forge','bridge','ferry','depot','station','library','hotel','neighborhood','supervisor','justice of (?:the )?peace','postmaster','merchant','lawyer','judge','sheriff','teacher','minister','pastor')
 YEAR=re.compile(r'\b(1[5-9]\d\d|20[0-2]\d)\b')
 def classify(m):
   text=' '.join(str(m.get(k,'')) for k in ('n','d'))
@@ -38,10 +39,11 @@ def classify(m):
     elif 1861<=y<=1865 and re.search(r'war|soldier|regiment|army|battle|camp',text,re.I): k.add('C')
     else: k.add('O')
   if INT.search(text): k.add('I')
+  if LOC.search(text): k.add('L')
   if not k: k.add('U')
   return ''.join(sorted(k))
 for m in M: m['k']=classify(m)
-names={'P':'Pre-Revolution','F':'French & Indian War','R':'Revolution','O':'Post-Revolution','C':'Civil War','1':'WWI','2':'WWII','I':'Interesting','H':'Churches','U':'Uncategorized'}
+names={'P':'Pre-Revolution','F':'French & Indian War','R':'Revolution','O':'Post-Revolution','C':'Civil War','1':'WWI','2':'WWII','I':'Interesting','H':'Churches','L':'Local & family history','U':'Uncategorized'}
 for grp,sel in (('yours',[m for m in M if not m.get('x')]),('hmdb',[m for m in M if m.get('x')])):
   c=collections.Counter(ch for m in sel for ch in m['k'])
   print(grp,len(sel),{names[k]:v for k,v in sorted(c.items(),key=lambda x:-x[1])})
