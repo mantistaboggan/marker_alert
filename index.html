@@ -96,9 +96,7 @@ ul.list{list-style:none;margin:0;padding:0;display:grid;gap:8px}
 .mapbar .btn2{min-height:40px}
 .key{display:inline-flex;align-items:center;gap:5px}
 .key i{display:inline-block;width:14px;height:14px;border-radius:50%;border:2px solid var(--blue);background:var(--gold)}
-.key i.r{background:var(--red)}.key i.t{border-radius:5px;background:var(--blue);border-color:var(--gold)}
-.town{background:var(--blue);color:var(--gold);border:2px solid var(--gold);border-radius:8px;font:700 13px/24px Oswald,sans-serif;text-align:center;box-shadow:0 2px 6px #0005}
-.town.r{background:var(--red);color:#fff;border-color:#fff}
+.key i.r{background:var(--red)}.key i.a{border-style:dashed;opacity:.6}
 .leaflet-container{font:inherit}
 .me{width:18px;height:18px;border-radius:50%;background:#2a7de1;border:3px solid #fff;box-shadow:0 0 0 2px #2a7de166,0 2px 6px #0006}
 </style>
@@ -133,9 +131,9 @@ ul.list{list-style:none;margin:0;padding:0;display:grid;gap:8px}
       <button class="btn2" id="meBtn">Center on me</button>
       <label class="chip"><input type="checkbox" id="follow" checked> Follow me</label>
       <span class="key"><i></i>Exact spot</span>
+      <span class="key"><i class="a"></i>Approximate</span>
       <span class="key"><i class="r"></i>Revolution</span>
-      <span class="key"><i class="t"></i>Town (count)</span>
-    </div>
+          </div>
   </section>
   <section id="v-log" hidden>
     <p class="note">Markers you were alerted to this trip. Tap one to read it.</p>
@@ -397,14 +395,18 @@ async function showMap(){
   try{await loadLeaflet()}catch{$('map').innerHTML='<p class="empty">The map needs an internet connection. Try again when you have signal.</p>';return}
   $('map').innerHTML='';
   map=L.map('map',{zoomControl:true}).setView(pos?[pos.lat,pos.lon]:[42.75,-73.9],pos?12:9);
+  const cv=L.canvas({padding:.5,tolerance:6});
   L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}).addTo(map);
-  groups.forEach((g,gi)=>{
-    const rev=g.ids.some(i=>M[i].r),n=g.ids.length,w=n>9?34:26;
-    L.marker([g.lat,g.lon],{icon:L.divIcon({className:'',html:`<div class="town${rev?' r':''}" style="width:${w}px">${n}</div>`,iconSize:[w,28],iconAnchor:[w/2,14]}),title:`${g.name}: ${n} markers`,keyboard:true})
-      .on('click',()=>openGroup(gi)).addTo(map);
-  });
+  // Approximate markers share their town's center point, so fan them out in a small spiral
+  // (about 150 m to 900 m from the center) to give each one its own tappable dot.
+  groups.forEach(g=>g.ids.forEach((id,k)=>{
+    const m=M[id],r=150*Math.sqrt(k+1),a=k*2.39996;
+    const lat=g.lat+r*Math.cos(a)/111320,lon=g.lon+r*Math.sin(a)/(111320*Math.cos(rad(g.lat)));
+    L.circleMarker([lat,lon],{renderer:cv,radius:7,color:'#1d3f8a',weight:2,dashArray:'3 3',fillColor:m.r?'#c8372d':'#f4c430',fillOpacity:.55})
+      .bindTooltip(m.n+' (approx.)').on('click',()=>openCard(id)).addTo(map);
+  }));
   M.filter(m=>!m.ap).forEach(m=>{
-    L.circleMarker([m.lat,m.lon],{radius:9,color:'#1d3f8a',weight:3,fillColor:m.r?'#c8372d':'#f4c430',fillOpacity:1})
+    L.circleMarker([m.lat,m.lon],{renderer:cv,radius:9,color:'#1d3f8a',weight:3,fillColor:m.r?'#c8372d':'#f4c430',fillOpacity:1})
       .bindTooltip(m.n).on('click',()=>openCard(m.id)).addTo(map);
   });
   map.on('dragstart',()=>{$('follow').checked=false});
