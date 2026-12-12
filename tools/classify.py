@@ -54,6 +54,8 @@ def classify(m):
     k.discard('T');k.discard('N');k.discard('L');k.discard('V')
     if not k: k.add('M')
   if NATR.search(text) and not k&set('C12H') and not re.search(r'memorial|monument|honor roll|veteran|u\.?s\.?s\.? |church|regiment|soldier',text,re.I): k.add('N')
+  # Underground Railroad: always Interesting events + Civil War
+  if re.search(r'underground rail',text,re.I): k|={'I','C'};k.discard('U')
   if not k: k.add('U')
   return ''.join(sorted(k))
 for m in M: m['k']=classify(m)
