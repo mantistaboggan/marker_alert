@@ -1,4 +1,4 @@
-exec(open('match.py').read().split("print('-----')")[0])
+exec(open('tools/match.py').read().split("print('-----')")[0])
 def state(h): return bool(re.search(r'state|education|new york',h['Erected By'],re.I)) or h['Erected By']==''
 acc={}
 for m,b in res:
