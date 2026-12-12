@@ -104,7 +104,7 @@ ul.list{list-style:none;margin:0;padding:0;display:grid;gap:8px}
 <body>
 <header><div class="wrap">
   <h1>Marker Alert</h1>
-  <p class="sub">Historic markers of the Capital Region, Hudson Valley &amp; North Country</p>
+  <p class="sub">Historic markers across upstate New York</p>
   <div class="big">
     <button class="toggle" id="tog" aria-pressed="false"><span class="dot"></span><span><b id="togT">Tracking off</b><small id="togS">Tap to start road alerts</small></span></button>
     <button class="find" id="find">I just passed a marker</button>
@@ -133,6 +133,7 @@ ul.list{list-style:none;margin:0;padding:0;display:grid;gap:8px}
       <span class="key"><i></i>Exact spot</span>
       <span class="key"><i class="a"></i>Approximate</span>
       <span class="key"><i class="x"></i>Other HMdb marker</span>
+      <span id="xhint" hidden>Zoom in to see HMdb markers</span>
       <span class="key"><i class="r"></i>Revolution</span>
           </div>
   </section>
@@ -161,7 +162,7 @@ ul.list{list-style:none;margin:0;padding:0;display:grid;gap:8px}
         <select id="sTR"><option value="800">½ mile</option><option value="1600">1 mile</option><option value="3200">2 miles</option></select>
       </label>
       <label class="inl"><input type="checkbox" id="sRev"><span>Only alert for Revolution markers<br><small>Uses the “Revolution” column from your spreadsheet.</small></span></label>
-      <label class="inl"><input type="checkbox" id="sX"><span>Show other markers from HMdb<br><small>About 2,650 markers from the Historical Marker Database that aren’t in your spreadsheet, including the Adirondacks and North Country. Their full text is on HMdb, linked from each card.</small></span></label>
+      <label class="inl"><input type="checkbox" id="sX"><span>Show other markers from HMdb<br><small>About 11,500 markers across upstate New York from the Historical Marker Database that aren’t in your spreadsheet. Their full text is on HMdb, linked from each card.</small></span></label>
       <label class="inl"><input type="checkbox" id="sXA"><span>Alert me for those HMdb markers too</span></label>
       <label class="inl"><input type="checkbox" id="sSound"><span>Chime and vibrate on alerts</span></label>
       <label class="inl"><input type="checkbox" id="sWake"><span>Keep screen on while tracking<br><small>Browsers pause GPS when the screen locks, so leave this on for driving.</small></span></label>
@@ -411,16 +412,20 @@ async function showMap(){
     L.circleMarker([lat,lon],{renderer:cv,radius:7,color:'#1d3f8a',weight:2,dashArray:'3 3',fillColor:m.r?'#c8372d':'#f4c430',fillOpacity:.55})
       .bindTooltip(m.n+' (approx.)').on('click',()=>openCard(id)).addTo(map);
   }));
+  // Thousands of HMdb dots: only draw them once zoomed in to town level, so the map stays quick.
+  const xl=L.layerGroup();
   if(S.xShow)M.filter(m=>m.x).forEach(m=>{
     L.circleMarker([m.lat,m.lon],{renderer:cv,radius:6,color:'#1d3f8a',weight:2,fillColor:'#9fb6e6',fillOpacity:.9})
-      .bindTooltip(m.n+' (HMdb)').on('click',()=>openCard(m.id)).addTo(map);
+      .bindTooltip(m.n+' (HMdb)').on('click',()=>openCard(m.id)).addTo(xl);
   });
+  const xz=()=>{const on=map.getZoom()>=11;if(on&&!map.hasLayer(xl))xl.addTo(map);if(!on&&map.hasLayer(xl))map.removeLayer(xl);$('xhint').hidden=on||!S.xShow};
+  map.on('zoomend',xz);
   M.filter(m=>!m.ap&&!m.x).forEach(m=>{
     L.circleMarker([m.lat,m.lon],{renderer:cv,radius:9,color:'#1d3f8a',weight:3,fillColor:m.r?'#c8372d':'#f4c430',fillOpacity:1})
       .bindTooltip(m.n).on('click',()=>openCard(m.id)).addTo(map);
   });
   map.on('dragstart',()=>{$('follow').checked=false});
-  mapPos(true);
+  mapPos(true);xz();
 }
 function mapPos(force){
   if(!map||!pos)return;
