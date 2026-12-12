@@ -1,2 +1,33 @@
-# marker_alert
-Historical markers
+# Marker Alert
+
+A phone web app that alerts you when you drive near a New York State historic marker and shows the marker's text on a card. The data is the "All Markers" sheet from your Roadside Revolution workbook: 820 markers in 11 counties.
+
+## Put it on your phone (about 5 minutes)
+
+Phone browsers only allow GPS on a secure (https) website, so the folder has to be hosted. Both of these are free:
+
+**Netlify Drop (easiest)**
+1. On a computer, go to app.netlify.com/drop.
+2. Drag the whole `marker-alert` folder onto the page.
+3. Open the https link it gives you on your phone.
+
+**GitHub Pages**
+1. Make a new repository and upload these files.
+2. Go to Settings → Pages → Deploy from branch → main.
+3. Open `https://<your-username>.github.io/<repo>/` on your phone.
+
+Then install it:
+- **iPhone (Safari):** tap Share → Add to Home Screen. Open it from the Home Screen icon. On iPhone, notifications only work this way.
+- **Android (Chrome):** tap ⋮ → Install app.
+
+Allow Location and Notifications when it asks.
+
+## Using it
+- **Tracking on/off:** the big yellow button. While it's on, you get a banner, a chime and a phone notification near a marker. Tap any of them to open the marker's card.
+- **I just passed a marker:** works with tracking off. It gets your GPS position once and lists the closest markers. If a marker with an exact location is within about 600 m, its card opens straight away.
+- **Search:** search by name, text, road or town. You can filter by county or show Revolution markers only.
+
+## Things to know
+- **Most locations are approximate.** Only 55 of the 820 markers have exact coordinates in the spreadsheet. The rest are placed at the center of their town. For those, the app alerts you when you enter the town ("Entering Ballston: 12 markers") instead of at each sign. Add real latitude/longitude to the workbook and the app will alert at those signs too.
+- **Keep the app open while driving.** Web apps lose GPS when the screen locks or you switch to another app. "Keep screen on" (in Settings) stops the screen from locking. Alerts with the phone in your pocket would need a native iOS or Android app.
+- **Updating the data:** replace `markers.json` and upload the folder again.

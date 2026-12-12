@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Marker Alert</title>
+<meta name="theme-color" content="#1d3f8a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Marker Alert">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;700&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--blue:#1d3f8a;--blue2:#16326f;--gold:#f4c430;--bg:light-dark(#eef1f6,#0c1530);--card:light-dark(#fff,#16213f);--ink:light-dark(#141a2a,#e9edf6);--mute:light-dark(#5b6478,#9aa6c2);--line:light-dark(#d6dbe6,#2a3760);--red:#c8372d}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Source Sans 3",system-ui,sans-serif;overflow-x:clip;padding-bottom:env(safe-area-inset-bottom)}
+button,input,select{font:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+header{background:var(--blue);color:#fff;padding:calc(env(safe-area-inset-top) + 14px) 16px 18px}
+.wrap{max-width:720px;margin:0 auto}
+h1{font:700 30px/1.05 Oswald,sans-serif;margin:0;color:var(--gold);text-transform:uppercase;letter-spacing:.02em}
+.sub{margin:4px 0 14px;color:#cfd8ee;font-size:15px}
+.big{display:flex;gap:10px;flex-wrap:wrap}
+.toggle{flex:1 1 200px;min-height:64px;border:3px solid var(--gold);border-radius:14px;background:transparent;color:#fff;display:flex;align-items:center;gap:12px;padding:8px 16px;text-align:start}
+.toggle .dot{width:22px;height:22px;border-radius:50%;background:#6c7898;flex:none;box-shadow:0 0 0 4px #ffffff22}
+.toggle.on{background:var(--gold);color:var(--blue2)}
+.toggle.on .dot{background:#1f9d55;animation:pulse 1.6s infinite}
+@keyframes pulse{50%{box-shadow:0 0 0 9px #1f9d5533}}
+@media(prefers-reduced-motion:reduce){.toggle.on .dot{animation:none}}
+.toggle b{display:block;font:700 20px/1.1 Oswald,sans-serif;text-transform:uppercase}
+.toggle small{font-size:14px;opacity:.85}
+.find{flex:1 1 200px;min-height:64px;border:0;border-radius:14px;background:#fff;color:var(--blue2);font:700 18px/1.1 Oswald,sans-serif;text-transform:uppercase;padding:8px 16px}
+.status{margin-top:12px;font-size:14px;color:#cfd8ee;min-height:21px}
+.status.err{color:#ffd1cc}
+nav{position:sticky;top:0;z-index:5;background:var(--blue2);display:flex}
+nav button{flex:1;min-height:48px;background:none;border:0;color:#cfd8ee;font-weight:700;border-bottom:3px solid transparent}
+nav button[aria-selected=true]{color:var(--gold);border-color:var(--gold)}
+main{padding:14px 16px 40px}
+.tools{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.tools input[type=search]{flex:1 1 220px;min-height:44px;border:1px solid var(--line);border-radius:10px;padding:0 12px;background:var(--card);color:var(--ink);font-size:16px}
+.chip{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 12px;border:1px solid var(--line);border-radius:10px;background:var(--card);font-size:15px}
+.chip input{width:18px;height:18px;accent-color:var(--blue)}
+.note{font-size:14px;color:var(--mute);margin:0 0 10px}
+ul.list{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.row{width:100%;display:flex;gap:12px;align-items:center;text-align:start;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:10px 12px;min-height:60px}
+.row .sign{flex:none;width:42px;height:34px;border-radius:5px;background:var(--blue);border:2px solid var(--gold)}
+.row .t{flex:1}
+.row .t b{display:block;font-weight:700;line-height:1.25}
+.row .t span{font-size:14px;color:var(--mute)}
+.row .d{flex:none;text-align:end;font-weight:700;font-size:15px;color:var(--blue)}
+:root:not([data-theme=light]) .row .d{color:light-dark(var(--blue),var(--gold))}
+.row .d small{display:block;font-weight:400;color:var(--mute);font-size:13px}
+.tag{display:inline-block;font-size:12px;font-weight:700;padding:1px 7px;border-radius:99px;background:#f4c43033;color:light-dark(#7a5a00,var(--gold));margin-inline-start:6px;vertical-align:1px}
+.tag.rev{background:#c8372d22;color:light-dark(#a32a21,#ff9a91)}
+.grp{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px}
+.grp h3{margin:0 0 6px;font:700 18px/1.2 Oswald,sans-serif;text-transform:uppercase;color:light-dark(var(--blue),var(--gold))}
+.empty{padding:28px 10px;text-align:center;color:var(--mute)}
+.settings{display:grid;gap:12px}
+.settings label{display:grid;gap:4px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px}
+.settings label.inl{display:flex;align-items:center;gap:10px}
+.settings label.inl input{width:22px;height:22px;accent-color:var(--blue);flex:none}
+.settings select{min-height:44px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:0 8px;font-size:16px}
+.settings small{color:var(--mute);font-size:14px}
+.btn2{min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:0 14px;font-weight:600}
+/* card sheet */
+.sheet{position:fixed;inset:0;z-index:20;background:#000a;display:none;align-items:flex-end;justify-content:center}
+.sheet.open{display:flex}
+.panel{width:100%;max-width:720px;max-height:92vh;overflow:auto;background:var(--bg);border-radius:18px 18px 0 0;padding:16px 16px calc(24px + env(safe-area-inset-bottom))}
+.plaque{background:var(--blue);color:var(--gold);border-radius:14px;border:4px solid var(--gold);box-shadow:inset 0 0 0 3px var(--blue),inset 0 0 0 5px #f4c43066;padding:22px 20px 24px;text-align:center}
+.plaque h2{font:700 clamp(24px,6vw,34px)/1.1 Oswald,sans-serif;text-transform:uppercase;margin:0 0 12px;letter-spacing:.02em}
+.plaque p{font:500 clamp(17px,4.4vw,20px)/1.45 Oswald,sans-serif;text-transform:uppercase;margin:0;letter-spacing:.03em;color:#ffe9a6}
+.plaque .who{margin-top:14px;font:500 13px/1.3 Oswald,sans-serif;letter-spacing:.06em;color:#f4c430bb}
+.post{width:26px;height:22px;margin:0 auto;background:linear-gradient(90deg,#6f7480,#a9aeb8,#6f7480)}
+.facts{display:grid;gap:6px;margin:14px 0;font-size:15px}
+.facts div{display:flex;gap:8px}
+.facts dt{flex:none;width:6.5em;color:var(--mute)}
+.facts dd{margin:0}
+.warn{background:#f4c43026;border-radius:10px;padding:10px 12px;font-size:14px;margin-bottom:12px}
+.acts{display:flex;gap:8px;flex-wrap:wrap}
+.acts a,.acts button{flex:1 1 140px;min-height:48px;display:flex;align-items:center;justify-content:center;border-radius:12px;text-decoration:none;font-weight:700;border:0}
+.acts .pri{background:var(--blue);color:#fff}
+.acts .sec{background:var(--card);color:var(--ink);border:1px solid var(--line)}
+.close{float:inline-end;min-width:44px;min-height:44px;border:0;background:var(--card);color:var(--ink);border-radius:50%;font-size:22px;line-height:1;margin:-4px -4px 8px 8px}
+/* in-app alert banner */
+.toast{position:fixed;left:12px;right:12px;top:calc(env(safe-area-inset-top) + 10px);z-index:30;max-width:700px;margin:0 auto;background:var(--gold);color:var(--blue2);border-radius:14px;padding:14px 16px;box-shadow:0 10px 30px #0006;display:none;border:0;text-align:start;width:auto}
+.toast.show{display:block}
+.toast b{display:block;font:700 19px/1.15 Oswald,sans-serif;text-transform:uppercase}
+.toast span{font-size:15px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <h1>Marker Alert</h1>
+  <p class="sub">New York State historic markers: Capital Region &amp; Hudson Valley</p>
+  <div class="big">
+    <button class="toggle" id="tog" aria-pressed="false"><span class="dot"></span><span><b id="togT">Tracking off</b><small id="togS">Tap to start road alerts</small></span></button>
+    <button class="find" id="find">I just passed a marker</button>
+  </div>
+  <div class="status" id="status" role="status"></div>
+</div></header>
+
+<nav class="wrap" role="tablist">
+  <button role="tab" id="t-near" aria-selected="true">Nearby</button>
+  <button role="tab" id="t-log" aria-selected="false">Alerts</button>
+  <button role="tab" id="t-all" aria-selected="false">Search</button>
+  <button role="tab" id="t-set" aria-selected="false">Settings</button>
+</nav>
+
+<main class="wrap">
+  <section id="v-near">
+    <p class="note" id="nearNote">Tap “I just passed a marker” or start tracking to see the markers around you.</p>
+    <ul class="list" id="nearList"></ul>
+  </section>
+  <section id="v-log" hidden>
+    <p class="note">Markers you were alerted to this trip. Tap one to read it.</p>
+    <ul class="list" id="logList"></ul>
+    <p style="margin-top:12px"><button class="btn2" id="clearLog">Clear alerts</button></p>
+  </section>
+  <section id="v-all" hidden>
+    <div class="tools">
+      <input type="search" id="q" placeholder="Search name, text, road or town" aria-label="Search markers">
+      <select id="county" class="chip" aria-label="County"><option value="">All counties</option></select>
+      <label class="chip"><input type="checkbox" id="revOnly"> Revolution only</label>
+    </div>
+    <p class="note" id="allNote"></p>
+    <ul class="list" id="allList"></ul>
+  </section>
+  <section id="v-set" hidden>
+    <div class="settings">
+      <label>Alert distance for markers with exact locations
+        <select id="sR"><option value="100">330 ft (100 m)</option><option value="200">650 ft (200 m)</option><option value="400">¼ mile (400 m)</option><option value="800">½ mile (800 m)</option></select>
+        <small>Only about 55 markers have exact coordinates. You’re alerted when you get this close.</small>
+      </label>
+      <label class="inl"><input type="checkbox" id="sTown"><span>Alert me when I enter a town with markers<br><small>Most markers only have a town-level location, so the app tells you “you’re in Ballston: 12 markers here” rather than pinpointing each one.</small></span></label>
+      <label>Town alert distance
+        <select id="sTR"><option value="800">½ mile</option><option value="1600">1 mile</option><option value="3200">2 miles</option></select>
+      </label>
+      <label class="inl"><input type="checkbox" id="sRev"><span>Only alert for Revolution markers<br><small>Uses the “Revolution” column from your spreadsheet.</small></span></label>
+      <label class="inl"><input type="checkbox" id="sSound"><span>Chime and vibrate on alerts</span></label>
+      <label class="inl"><input type="checkbox" id="sWake"><span>Keep screen on while tracking<br><small>Browsers pause GPS when the screen locks, so leave this on for driving.</small></span></label>
+      <label class="inl"><input type="checkbox" id="sAuto"><span>When I open the app with tracking off, find nearby markers right away</span></label>
+      <p class="note" id="notifNote"></p>
+      <p><button class="btn2" id="testAlert">Send a test alert</button></p>
+    </div>
+  </section>
+</main>
+
+<div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-label="Marker"><div class="panel" id="panel"></div></div>
+<button class="toast" id="toast"></button>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const store={get(k,d){try{const v=localStorage.getItem('ma.'+k);return v==null?d:JSON.parse(v)}catch{return d}},set(k,v){try{localStorage.setItem('ma.'+k,JSON.stringify(v))}catch{}}};
+
+const S=Object.assign({R:200,town:true,TR:1600,rev:false,sound:true,wake:true,auto:true},store.get('settings',{}));
+let M=[],groups=[],pos=null,watchId=null,wakeLock=null,audio=null;
+let log=store.get('log',[]);            // [{id|g, t}]
+const alerted=store.get('alerted',{});  // key -> time
+const COOLDOWN=4*3600e3;
+
+// ---------- geometry ----------
+const R=6371e3,rad=x=>x*Math.PI/180;
+function dist(a,b,c,d){const p=rad(c-a),q=rad(d-b),h=Math.sin(p/2)**2+Math.cos(rad(a))*Math.cos(rad(c))*Math.sin(q/2)**2;return 2*R*Math.asin(Math.sqrt(h))}
+function bearing(a,b,c,d){const y=Math.sin(rad(d-b))*Math.cos(rad(c)),x=Math.cos(rad(a))*Math.sin(rad(c))-Math.sin(rad(a))*Math.cos(rad(c))*Math.cos(rad(d-b));return (Math.atan2(y,x)*180/Math.PI+360)%360}
+const dir=b=>['N','NE','E','SE','S','SW','W','NW'][Math.round(b/45)%8];
+function fmt(m){const mi=m/1609.34;return mi<0.1?Math.round(m*3.281)+' ft':mi<10?mi.toFixed(1)+' mi':Math.round(mi)+' mi'}
+
+// ---------- data ----------
+async function load(){
+  try{const r=await fetch('markers.json');M=await r.json()}catch(e){status('Could not load marker data.',1);return}
+  const by={};
+  for(const m of M){if(!m.ap)continue;const k=m.lat+','+m.lon;(by[k]||(by[k]={k,lat:m.lat,lon:m.lon,ids:[],name:m.m,county:m.c})).ids.push(m.id)}
+  groups=Object.values(by);
+  [...new Set(M.map(m=>m.c))].sort().forEach(c=>$('county').insertAdjacentHTML('beforeend',`<option>${esc(c)}</option>`));
+  renderAll();renderLog();
+  const h=location.hash.match(/^#m(\d+)$/);if(h)openCard(+h[1]);
+  const g=location.hash.match(/^#g(\d+)$/);if(g)openGroup(+g[1]);
+  if(store.get('tracking',false))start();
+  else if(S.auto&&!h&&!g)findNow(true);
+}
+
+// ---------- rendering ----------
+function row(m,d){
+  const extra=d!=null?`<span class="d">${fmt(d.m)}<small>${dir(d.b)}${m.ap?' · approx.':''}</small></span>`:'';
+  return `<li><button class="row" data-id="${m.id}"><span class="sign" aria-hidden="true"></span><span class="t"><b>${esc(m.n)}${m.r?'<span class="tag rev">Revolution</span>':''}</b><span>${esc(m.a||'')}${m.a?' · ':''}${esc(m.m)}</span></span>${extra}</button></li>`;
+}
+function nearby(p,n=40){
+  return M.map(m=>({m,d:{m:dist(p.lat,p.lon,m.lat,m.lon),b:bearing(p.lat,p.lon,m.lat,m.lon)}})).sort((a,b)=>a.d.m-b.d.m).slice(0,n);
+}
+function renderNear(){
+  if(!pos)return;
+  const L=nearby(pos);
+  const exact=L.filter(x=>!x.m.ap).slice(0,5), all=L;
+  $('nearNote').innerHTML=`Your location is accurate to about ${esc(fmt(pos.acc))}. Markers marked <b>approx.</b> only have a town-level location: check the road in the description to find the one you saw.`;
+  let h='';
+  if(exact.length&&exact[0].d.m<3000)h+=`<li class="note" style="margin:4px 0 0">Closest exact locations</li>`+exact.filter(x=>x.d.m<3000).map(x=>row(x.m,x.d)).join('')+`<li class="note" style="margin:10px 0 0">Everything nearby</li>`;
+  h+=all.map(x=>row(x.m,x.d)).join('');
+  $('nearList').innerHTML=h;
+}
+function renderAll(){
+  const q=$('q').value.trim().toLowerCase(),c=$('county').value,rv=$('revOnly').checked;
+  let L=M.filter(m=>(!c||m.c===c)&&(!rv||m.r)&&(!q||(m.n+' '+m.d+' '+m.a+' '+m.m).toLowerCase().includes(q)));
+  if(pos)L=L.map(m=>({m,d:{m:dist(pos.lat,pos.lon,m.lat,m.lon),b:bearing(pos.lat,pos.lon,m.lat,m.lon)}})).sort((a,b)=>a.d.m-b.d.m);
+  else L=L.map(m=>({m,d:null}));
+  $('allNote').textContent=`${L.length} of ${M.length} markers${pos?', closest first':''}`+(L.length>200?' (showing 200)':'');
+  $('allList').innerHTML=L.slice(0,200).map(x=>row(x.m,x.d)).join('')||'<li class="empty">No markers match.</li>';
+}
+function renderLog(){
+  $('logList').innerHTML=log.slice().reverse().map(e=>{
+    const t=new Date(e.t).toLocaleTimeString([], {hour:'numeric',minute:'2-digit'});
+    if(e.g!=null){const g=groups[e.g];if(!g)return'';return `<li><button class="row" data-g="${e.g}"><span class="sign" aria-hidden="true"></span><span class="t"><b>${esc(g.name)}: ${g.ids.length} markers</b><span>Town-level alert · ${t}</span></span></button></li>`}
+    const m=M[e.id];return m?row(m,null).replace('</span></span></button>',' · '+t+'</span></span></button>'):'';
+  }).join('')||'<li class="empty">No alerts yet. Start tracking and drive.</li>';
+}
+function mapsUrl(m){
+  const ios=/iPhone|iPad|Macintosh/.test(navigator.userAgent)&&'ontouchend' in document;
+  if(!m.ap)return ios?`https://maps.apple.com/?daddr=${m.lat},${m.lon}`:`https://www.google.com/maps/dir/?api=1&destination=${m.lat},${m.lon}`;
+  const q=encodeURIComponent(`${m.a}, ${m.m}, NY`);
+  return ios?`https://maps.apple.com/?q=${q}&sll=${m.lat},${m.lon}`:`https://www.google.com/maps/search/?api=1&query=${q}`;
+}
+function openCard(id){
+  const m=M[id];if(!m)return;
+  const d=pos?`${fmt(dist(pos.lat,pos.lon,m.lat,m.lon))} ${dir(bearing(pos.lat,pos.lon,m.lat,m.lon))} of you`:'';
+  $('panel').innerHTML=`<button class="close" id="x" aria-label="Close">×</button>
+  <div class="plaque"><h2>${esc(m.n)}</h2><p>${esc(m.d)}</p></div><div class="post"></div>
+  <dl class="facts">
+    <div><dt>Location</dt><dd>${esc(m.a||'Not listed')}</dd></div>
+    <div><dt>Town</dt><dd>${esc(m.m)}, ${esc(m.c)} County</dd></div>
+    ${d?`<div><dt>Distance</dt><dd>${esc(d)}${m.ap?' (to town center)':''}</dd></div>`:''}
+    ${m.r?`<div><dt>Project</dt><dd><span class="tag rev" style="margin:0">Revolution</span></dd></div>`:''}
+  </dl>
+  ${m.ap?`<div class="warn">This marker’s position is approximate (town level). Directions search for the location text instead.</div>`:''}
+  <div class="acts"><a class="pri" href="${esc(mapsUrl(m))}" target="_blank" rel="noopener">Directions</a>${m.u?`<a class="sec" href="${esc(m.u)}" target="_blank" rel="noopener">Source list</a>`:''}<button class="sec" id="cp">Copy text</button></div>`;
+  $('x').onclick=closeSheet;
+  $('cp').onclick=async()=>{try{await navigator.clipboard.writeText(`${m.n}\n${m.d}\n${m.a}, ${m.m}, ${m.c} County`);$('cp').textContent='Copied'}catch{$('cp').textContent='Copy not allowed'}};
+  $('sheet').classList.add('open');$('x').focus();
+  history.replaceState(null,'','#m'+id);
+}
+function openGroup(gi){
+  const g=groups[gi];if(!g)return;
+  $('panel').innerHTML=`<button class="close" id="x" aria-label="Close">×</button>
+  <div class="grp"><h3>${esc(g.name)}, ${esc(g.county)} County</h3><p class="note">${g.ids.length} markers are listed for this area. Their exact spots aren’t in the data, so match the road you’re on to the location line.</p>
+  <ul class="list">${g.ids.map(i=>row(M[i],null)).join('')}</ul></div>`;
+  $('x').onclick=closeSheet;$('sheet').classList.add('open');
+}
+function closeSheet(){$('sheet').classList.remove('open');history.replaceState(null,'',location.pathname)}
+$('sheet').addEventListener('click',e=>{if(e.target.id==='sheet')closeSheet()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeSheet()});
+document.addEventListener('click',e=>{
+  const b=e.target.closest('.row');if(!b)return;
+  if(b.dataset.g!=null)openGroup(+b.dataset.g);else openCard(+b.dataset.id);
+});
+window.addEventListener('hashchange',()=>{const h=location.hash.match(/^#m(\d+)$/),g=location.hash.match(/^#g(\d+)$/);if(h)openCard(+h[1]);else if(g)openGroup(+g[1])});
+
+// ---------- tabs ----------
+const tabs=['near','log','all','set'];
+tabs.forEach(t=>$('t-'+t).onclick=()=>{tabs.forEach(u=>{$('v-'+u).hidden=u!==t;$('t-'+u).setAttribute('aria-selected',u===t)});if(t==='all')renderAll()});
+['q','county','revOnly'].forEach(i=>$(i).addEventListener('input',renderAll));
+
+// ---------- settings ----------
+const bind=[['sR','R','v'],['sTown','town','c'],['sTR','TR','v'],['sRev','rev','c'],['sSound','sound','c'],['sWake','wake','c'],['sAuto','auto','c']];
+bind.forEach(([id,k,t])=>{const el=$(id);if(t==='c')el.checked=S[k];else el.value=S[k];
+  el.addEventListener('change',()=>{S[k]=t==='c'?el.checked:+el.value;store.set('settings',S);if(k==='wake')wake()})});
+function notifNote(){
+  const n=('Notification' in window)?Notification.permission:'unsupported';
+  $('notifNote').textContent=n==='granted'?'Phone notifications are on.':n==='denied'?'Notifications are blocked for this site; you’ll still get the in-app banner and chime. Re-enable them in your browser settings.':n==='unsupported'?'This browser can’t show notifications here. On iPhone, add the app to your Home Screen first.':'You’ll be asked to allow notifications when you start tracking.';
+}
+notifNote();
+
+// ---------- status ----------
+function status(t,err){$('status').textContent=t;$('status').className='status'+(err?' err':'')}
+function geoErr(e){status(e.code===1?'Location permission was denied. Allow location for this site in your phone settings.':e.code===3?'Still looking for GPS…':'Couldn’t get your location: '+e.message,e.code!==3)}
+
+// ---------- find now ----------
+function findNow(quiet){
+  if(!navigator.geolocation){status('This browser has no GPS access.',1);return}
+  status('Finding your location…');
+  navigator.geolocation.getCurrentPosition(p=>{
+    setPos(p);status(`Found you. The closest marker is ${fmt(nearby(pos,1)[0].d.m)} away.`);
+    $('t-near').click();
+    const L=nearby(pos,6);
+    if(!quiet){const best=L.find(x=>!x.m.ap&&x.d.m<600);if(best)openCard(best.m.id)}
+  },geoErr,{enableHighAccuracy:true,timeout:20000,maximumAge:5000});
+}
+$('find').onclick=()=>{unlockAudio();findNow(false)};
+
+function setPos(p){pos={lat:p.coords.latitude,lon:p.coords.longitude,acc:p.coords.accuracy||50,t:p.timestamp};renderNear()}
+
+// ---------- tracking ----------
+async function start(){
+  if(!navigator.geolocation){status('This browser has no GPS access.',1);return}
+  if('Notification' in window&&Notification.permission==='default'){try{await Notification.requestPermission()}catch{}notifNote()}
+  watchId=navigator.geolocation.watchPosition(onPos,geoErr,{enableHighAccuracy:true,maximumAge:3000,timeout:30000});
+  store.set('tracking',true);ui(true);wake();status('Tracking. Waiting for GPS…');
+}
+function stop(){
+  if(watchId!=null)navigator.geolocation.clearWatch(watchId);watchId=null;
+  store.set('tracking',false);ui(false);wake();status('Tracking stopped.');
+}
+function ui(on){$('tog').classList.toggle('on',on);$('tog').setAttribute('aria-pressed',on);$('togT').textContent=on?'Tracking on':'Tracking off';$('togS').textContent=on?'You’ll be alerted near markers':'Tap to start road alerts'}
+$('tog').onclick=()=>{unlockAudio();watchId==null?start():stop()};
+
+let lastRender=0;
+function onPos(p){
+  setPos(p);
+  const now=Date.now();
+  status(`Tracking · GPS ±${fmt(pos.acc)} · ${new Date().toLocaleTimeString([], {hour:'numeric',minute:'2-digit'})}`);
+  const fresh=k=>!alerted[k]||now-alerted[k]>COOLDOWN;
+  // exact-location markers
+  for(const m of M){
+    if(m.ap||(S.rev&&!m.r))continue;
+    const d=dist(pos.lat,pos.lon,m.lat,m.lon);
+    if(d<=S.R+Math.min(pos.acc,100)&&fresh('m'+m.id)){alerted['m'+m.id]=now;log.push({id:m.id,t:now});fire(m.n,m.d.slice(0,120),'#m'+m.id,()=>openCard(m.id))}
+  }
+  // town-level groups
+  if(S.town)groups.forEach((g,gi)=>{
+    const ids=S.rev?g.ids.filter(i=>M[i].r):g.ids;if(!ids.length)return;
+    if(dist(pos.lat,pos.lon,g.lat,g.lon)<=S.TR&&fresh('g'+gi)){alerted['g'+gi]=now;log.push({g:gi,t:now});
+      fire(`Entering ${g.name}`,`${ids.length} historic marker${ids.length>1?'s':''} in this area. Tap to see them.`,'#g'+gi,()=>openGroup(gi))}
+  });
+  if(log.length>200)log=log.slice(-200);
+  store.set('alerted',alerted);store.set('log',log);renderLog();
+}
+
+// ---------- alerts ----------
+let toastFn=null,toastT=null;
+async function fire(title,body,hash,open){
+  // in-app banner
+  const t=$('toast');t.innerHTML=`<b>${esc(title)}</b><span>${esc(body)}</span>`;t.classList.add('show');toastFn=open;
+  clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('show'),15000);
+  if(S.sound){chime();try{navigator.vibrate&&navigator.vibrate([200,100,200])}catch{}}
+  // system notification (works when app is in the background but still running)
+  if('Notification' in window&&Notification.permission==='granted'){
+    const opt={body,tag:hash,icon:'icon-192.png',badge:'icon-192.png',data:{url:location.pathname+hash},renotify:true};
+    try{const reg=await navigator.serviceWorker?.getRegistration();if(reg)reg.showNotification(title,opt);else new Notification(title,opt).onclick=()=>{window.focus();open()}}catch{}
+  }
+}
+$('toast').onclick=()=>{$('toast').classList.remove('show');toastFn&&toastFn()};
+$('testAlert').onclick=async()=>{unlockAudio();if('Notification' in window&&Notification.permission==='default'){try{await Notification.requestPermission()}catch{}notifNote()}const m=M.find(x=>!x.ap)||M[0];fire(m.n,m.d.slice(0,120),'#m'+m.id,()=>openCard(m.id))};
+$('clearLog').onclick=()=>{log=[];for(const k in alerted)delete alerted[k];store.set('log',log);store.set('alerted',alerted);renderLog()};
+
+function unlockAudio(){try{audio=audio||new (window.AudioContext||window.webkitAudioContext)();audio.resume()}catch{}}
+function chime(){if(!audio)return;const t=audio.currentTime;[784,1047].forEach((f,i)=>{const o=audio.createOscillator(),g=audio.createGain();o.frequency.value=f;o.connect(g);g.connect(audio.destination);g.gain.setValueAtTime(0.0001,t+i*.18);g.gain.exponentialRampToValueAtTime(.3,t+i*.18+.02);g.gain.exponentialRampToValueAtTime(.0001,t+i*.18+.5);o.start(t+i*.18);o.stop(t+i*.18+.55)})}
+
+async function wake(){
+  try{
+    if(watchId!=null&&S.wake&&'wakeLock' in navigator){if(!wakeLock){wakeLock=await navigator.wakeLock.request('screen');wakeLock.addEventListener('release',()=>wakeLock=null)}}
+    else if(wakeLock){await wakeLock.release();wakeLock=null}
+  }catch{}
+}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')wake()});
+
+navigator.serviceWorker?.addEventListener('message',e=>{if(e.data?.url)location.hash=new URL(e.data.url,location.href).hash});
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+
+load();
+}
+</script>
+</body>
+</html>
