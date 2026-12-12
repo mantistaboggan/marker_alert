@@ -95,21 +95,23 @@ ul.list{list-style:none;margin:0;padding:0;display:grid;gap:8px}
 .stop{display:flex;align-items:center;gap:10px;margin-bottom:10px}
 .stop b{flex:1;font:700 20px/1.1 Oswald,sans-serif;text-transform:uppercase;color:light-dark(var(--blue),var(--gold))}
 .prog{height:6px;border-radius:9px;background:var(--line);margin-bottom:12px;overflow:hidden}.prog i{display:block;height:100%;background:var(--gold)}
-.deck{position:relative;flex:1;min-height:200px;display:flex}
+.deck{position:relative;flex:1;min-height:150px;display:flex}
 .scard{flex:1;overflow:auto;touch-action:pan-y;transition:transform .25s,opacity .25s;will-change:transform;border-radius:14px}
 .scard.drag{transition:none}
-.scard .plaque{min-height:100%;display:flex;flex-direction:column;justify-content:center}
+.scard .plaque{min-height:100%;display:flex;flex-direction:column;justify-content:center;padding:16px}
+.scard .plaque h2{font-size:clamp(20px,5.5vw,28px)}.scard .plaque p{font-size:clamp(15px,4vw,18px)}
 .scard .meta{font:500 14px/1.35 'Source Sans 3',sans-serif;color:#cfd8ee;margin-top:12px;text-transform:none;letter-spacing:0}
 .stamp{position:absolute;top:16px;padding:4px 12px;border:4px solid;border-radius:10px;font:700 24px Oswald,sans-serif;text-transform:uppercase;opacity:0;pointer-events:none;background:#fffd}
 .stamp.l{left:16px;color:#6c7898;transform:rotate(-12deg)}.stamp.r{right:16px;color:#1f9d55;transform:rotate(12deg)}
-.pick{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}
-.pick button{min-height:42px;padding:0 12px;border-radius:99px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-weight:600;font-size:15px}
+.pick{display:flex;flex-wrap:wrap;gap:5px;margin:10px 0}
+.pick button{min-height:36px;padding:0 10px;border-radius:99px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-weight:600;font-size:14px}
 .pick button[aria-pressed=true]{background:var(--blue);color:#fff;border-color:var(--blue)}
 .sacts{display:flex;gap:8px}
-.sacts button{flex:1;min-height:54px;border-radius:14px;border:0;font:700 17px Oswald,sans-serif;text-transform:uppercase}
+.sacts button{flex:1;min-height:50px;border-radius:14px;border:0;font:700 17px Oswald,sans-serif;text-transform:uppercase}
 .sacts .skip{background:var(--card);color:var(--ink);border:1px solid var(--line)}.sacts .save{background:#1f9d55;color:#fff}.sacts .save:disabled{opacity:.45}
 .sacts .undo{flex:0 0 64px;background:var(--card);color:var(--ink);border:1px solid var(--line);font-size:14px}
 @media(prefers-reduced-motion:reduce){.scard{transition:none}}
+@media(max-height:620px){.deck{min-height:100px}.pick{gap:4px;margin:6px 0}.pick button{min-height:30px;padding:0 8px;font-size:13px}.sacts button{min-height:44px}.stop{margin-bottom:4px}.prog{margin-bottom:6px}#sorter .pick .note{display:none}}
 .cats{display:flex;gap:6px;overflow-x:auto;padding:2px 0 10px;scrollbar-width:none}
 .cats::-webkit-scrollbar{display:none}
 .cats button{flex:none;min-height:40px;padding:0 12px;border-radius:99px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-weight:600;font-size:15px;white-space:nowrap}
@@ -176,6 +178,7 @@ ul.list{list-style:none;margin:0;padding:0;display:grid;gap:8px}
     </div>
     <div class="cats" data-cats aria-label="Filter by category"></div>
     <button class="sortbtn" id="sortGo">Sort uncategorized markers</button>
+    <button class="sortbtn" id="checkGo">Check my categories</button>
     <p class="note" id="allNote"></p>
     <ul class="list" id="allList"></ul>
   </section>
@@ -269,7 +272,7 @@ function renderCats(){
 document.addEventListener('click',e=>{
   const b=e.target.closest('[data-cat]');if(!b)return;
   const c=b.dataset.cat;if(!c)CF.clear();else CF.has(c)?CF.delete(c):CF.add(c);
-  store.set('cats',[...CF]);renderCats();renderNear();renderAll();redrawMap();
+  store.set('cats',[...CF]);renderCats();renderNear();renderAll();redrawMap();sortLabel();
 });
 const cty=m=>m.c?m.c+(m.st?` (${m.st})`:''):'';
 const vis=()=>M.filter(m=>(S.xShow||!m.x)&&catOK(m));
@@ -382,27 +385,40 @@ function setCats(m,k){m.k0=m.k0||m.k;m.k=k;m.mk=1;mycats[m.id]={k,n:m.n,t:Date.n
 function unsetCats(m){if(m.k0!=null)m.k=m.k0;delete m.mk;delete mycats[m.id];store.set('mycats',mycats);fixCount();renderCats()}
 
 // ---------- sorting game ----------
-let SQ=[],SI=0,SH=[],ssel=new Set();
+let SQ=[],SI=0,SH=[],ssel=new Set(),SMODE='sort',orig='';
+const inScope=m=>(S.xShow||!m.x);
 function sortQueue(){
-  const u=M.filter(m=>(m.k||'U')==='U'&&!m.mk&&(S.xShow||!m.x));
   const d=m=>pos?dist(pos.lat,pos.lon,m.lat,m.lon):0;
+  const u=SMODE==='sort'
+    ? M.filter(m=>(m.k||'U')==='U'&&!m.mk&&inScope(m))
+    : M.filter(m=>(m.k||'U')!=='U'&&!m.mk&&inScope(m)&&catOK(m));   // check mode follows the category buttons
   return u.sort((a,b)=>(!!a.x-!!b.x)||(d(a)-d(b)));   // your markers first, then HMdb ones nearest you
 }
-function sortLabel(){const n=M.filter(m=>(m.k||'U')==='U'&&!m.mk&&(S.xShow||!m.x)).length;$('sortGo').textContent=n?`Sort uncategorized markers (${n.toLocaleString()} left)`:'All markers are categorized';$('sortGo').disabled=!n}
-function openSorter(){SQ=sortQueue();SI=0;SH=[];$('sorter').classList.add('open');drawSort()}
+function sortLabel(){
+  const n=M.filter(m=>(m.k||'U')==='U'&&!m.mk&&inScope(m)).length;
+  $('sortGo').textContent=n?`Sort uncategorized markers (${n.toLocaleString()} left)`:'All markers are categorized';$('sortGo').disabled=!n;
+  const c=M.filter(m=>(m.k||'U')!=='U'&&!m.mk&&inScope(m)&&catOK(m)).length;
+  $('checkGo').textContent=c?`Check my categories (${c.toLocaleString()}${CF.size?' in the chosen categories':''})`:'Nothing left to check';$('checkGo').disabled=!c;
+}
+function openSorter(mode){SMODE=mode;SQ=sortQueue();SI=0;SH=[];$('sorter').classList.add('open');drawSort()}
 function drawSort(){
-  ssel=new Set();const m=SQ[SI],done=SH.filter(h=>h.k).length;
-  $('sTitle').textContent=m?`Sort markers · ${done} saved`:'All done';
+  const m=SQ[SI],done=SH.filter(h=>h.k).length,chk=SMODE==='check';
+  orig=m&&chk?(m.k||''):'';ssel=new Set(orig);
+  $('sTitle').textContent=!m?'All done':chk?`Check categories · ${done} done`:`Sort markers · ${done} saved`;
   $('sProg').style.width=(SQ.length?SI/SQ.length*100:100)+'%';
   $('sUndo').disabled=!SH.length;
   const c=$('scard');c.style.transform='';c.style.opacity='';
-  if(!m){c.innerHTML='<div class="plaque"><h2>Nice work</h2><p>No uncategorized markers left in this batch.</p></div>';$('sPick').innerHTML='';$('sSave').disabled=$('sSkip').disabled=true;return}
+  if(!m){c.innerHTML=`<div class="plaque"><h2>Nice work</h2><p>${chk?'Nothing left to check in this batch.':'No uncategorized markers left in this batch.'}</p></div>`;$('sPick').innerHTML='';$('sSave').disabled=$('sSkip').disabled=true;return}
   $('sSkip').disabled=false;
   const where=[m.m,m.c?m.c+' County':'',m.st].filter(Boolean).join(', '),dd=pos?` · ${fmt(dist(pos.lat,pos.lon,m.lat,m.lon))} away`:'';
   c.innerHTML=`<div class="plaque"><h2>${esc(m.n)}</h2>${m.d?`<p>${esc(m.d)}</p>`:''}<div class="meta">${esc(where)}${esc(dd)}${m.a?'<br>'+esc(m.a):''}${m.yr||m.by?'<br>Erected '+esc([m.yr,m.by].filter(Boolean).join(' by ')):''}</div>${m.hm?`<div class="meta"><a href="https://www.hmdb.org/m.asp?m=${esc(m.hm)}" target="_blank" rel="noopener" style="color:var(--gold)">Read the full text on HMdb</a></div>`:''}</div>`;
   drawPick();
 }
-function drawPick(){$('sPick').innerHTML=CATS.filter(([c])=>c!=='U').map(([c,t])=>`<button data-sc="${c}" aria-pressed="${ssel.has(c)}">${esc(t)}</button>`).join('');$('sSave').disabled=!ssel.size}
+function drawPick(){
+  $('sPick').innerHTML=(SMODE==='check'?'<p class="note" style="width:100%;margin:0;font-size:14px">Highlighted = the app’s guess. Fix it if needed, then swipe right.</p>':'')+CATS.filter(([c])=>c!=='U').map(([c,t])=>`<button data-sc="${c}" aria-pressed="${ssel.has(c)}">${esc(t)}</button>`).join('');
+  $('sSave').disabled=!ssel.size;
+  $('sSave').textContent=SMODE==='check'?([...ssel].sort().join('')===[...orig].sort().join('')?'Correct →':'Save fix →'):'Save →';
+}
 $('sPick').onclick=e=>{const b=e.target.closest('[data-sc]');if(!b)return;const c=b.dataset.sc;ssel.has(c)?ssel.delete(c):ssel.add(c);drawPick()};
 function swipe(dir){
   const m=SQ[SI];if(!m)return;
@@ -413,11 +429,11 @@ function swipe(dir){
   flash(dir);setTimeout(()=>{SI++;drawSort()},220);
 }
 function nudge(){const p=$('sPick');p.animate?.([{transform:'translateX(0)'},{transform:'translateX(-8px)'},{transform:'translateX(8px)'},{transform:'translateX(0)'}],{duration:250});$('sTitle').textContent='Pick a category first'}
-function flash(dir){const st=$(dir>0?'stR':'stL');st.style.opacity=1;setTimeout(()=>st.style.opacity=0,300)}
+function flash(dir){const st=$(dir>0?'stR':'stL');st.textContent=dir>0?(SMODE==='check'?'Checked':'Saved'):'Skip';st.style.opacity=1;setTimeout(()=>st.style.opacity=0,300)}
 $('sSave').onclick=()=>swipe(1);$('sSkip').onclick=()=>swipe(-1);
 $('sUndo').onclick=()=>{const h=SH.pop();if(!h)return;if(h.k)unsetCats(M[h.id]);SI=Math.max(0,SI-1);drawSort()};
 $('sClose').onclick=()=>{$('sorter').classList.remove('open');sortLabel();renderAll();renderNear();redrawMap()};
-$('sortGo').onclick=openSorter;
+$('sortGo').onclick=()=>openSorter('sort');$('checkGo').onclick=()=>openSorter('check');
 { // drag to swipe
   const c=$('scard');let x0=null,dx=0,y0=0,horiz=null;
   c.addEventListener('pointerdown',e=>{if(e.target.closest('a'))return;try{c.setPointerCapture(e.pointerId)}catch{}x0=e.clientX;y0=e.clientY;dx=0;horiz=null});
