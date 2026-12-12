@@ -90,6 +90,12 @@ ul.list{list-style:none;margin:0;padding:0;display:grid;gap:8px}
 .toast b{display:block;font:700 19px/1.15 Oswald,sans-serif;text-transform:uppercase}
 .toast span{font-size:15px}
 [hidden]{display:none!important}
+.cats{display:flex;gap:6px;overflow-x:auto;padding:2px 0 10px;scrollbar-width:none}
+.cats::-webkit-scrollbar{display:none}
+.cats button{flex:none;min-height:40px;padding:0 12px;border-radius:99px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-weight:600;font-size:15px;white-space:nowrap}
+.cats button[aria-pressed=true]{background:var(--blue);color:#fff;border-color:var(--blue)}
+.cats button small{opacity:.7;font-weight:400;margin-inline-start:4px}
+#v-map .cats{padding:10px 16px}
 #v-map{margin:-14px -16px 0}
 #map{height:calc(100dvh - 260px);min-height:380px;background:var(--line);position:relative;z-index:0;isolation:isolate}
 .mapbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;padding:10px 16px;font-size:14px;color:var(--mute)}
@@ -126,6 +132,7 @@ ul.list{list-style:none;margin:0;padding:0;display:grid;gap:8px}
     <ul class="list" id="nearList"></ul>
   </section>
   <section id="v-map" hidden>
+    <div class="cats" data-cats aria-label="Filter by category"></div>
     <div id="map" aria-label="Map of historic markers"></div>
     <div class="mapbar">
       <button class="btn2" id="meBtn">Center on me</button>
@@ -146,8 +153,8 @@ ul.list{list-style:none;margin:0;padding:0;display:grid;gap:8px}
     <div class="tools">
       <input type="search" id="q" placeholder="Search name, text, road or town" aria-label="Search markers">
       <select id="county" class="chip" aria-label="County"><option value="">All counties</option></select>
-      <label class="chip"><input type="checkbox" id="revOnly"> Revolution only</label>
     </div>
+    <div class="cats" data-cats aria-label="Filter by category"></div>
     <p class="note" id="allNote"></p>
     <ul class="list" id="allList"></ul>
   </section>
@@ -161,7 +168,7 @@ ul.list{list-style:none;margin:0;padding:0;display:grid;gap:8px}
       <label>Town alert distance
         <select id="sTR"><option value="800">½ mile</option><option value="1600">1 mile</option><option value="3200">2 miles</option></select>
       </label>
-      <label class="inl"><input type="checkbox" id="sRev"><span>Only alert for Revolution markers<br><small>Uses the “Revolution” column from your spreadsheet.</small></span></label>
+      <label class="inl"><input type="checkbox" id="sCat"><span>Only alert for the categories I’ve picked<br><small>Pick categories with the buttons on the Map or Search tab.</small></span></label>
       <label class="inl"><input type="checkbox" id="sX"><span>Show other markers from HMdb<br><small>About 22,700 markers across upstate New York and New England from the Historical Marker Database that aren’t in your spreadsheet. Their full text is on HMdb, linked from each card.</small></span></label>
       <label class="inl"><input type="checkbox" id="sXA"><span>Alert me for those HMdb markers too</span></label>
       <label class="inl"><input type="checkbox" id="sSound"><span>Chime and vibrate on alerts</span></label>
@@ -183,7 +190,7 @@ const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const store={get(k,d){try{const v=localStorage.getItem('ma.'+k);return v==null?d:JSON.parse(v)}catch{return d}},set(k,v){try{localStorage.setItem('ma.'+k,JSON.stringify(v))}catch{}}};
 
-const S=Object.assign({R:200,town:true,TR:1600,rev:false,sound:true,wake:true,auto:true,xShow:true,xAlert:false},store.get('settings',{}));
+const S=Object.assign({R:200,town:true,TR:1600,rev:false,sound:true,wake:true,auto:true,xShow:true,xAlert:false,catAlert:false},store.get('settings',{}));
 let M=[],groups=[],pos=null,watchId=null,wakeLock=null,audio=null;
 let fixes=store.get('fixes',{});       // id -> {lat,lon,acc,t,n}
 let log=store.get('log',[]);            // [{id|g, t}]
@@ -206,7 +213,7 @@ async function load(){
   for(const m of M){if(!m.ap)continue;const k=m.lat+','+m.lon;(by[k]||(by[k]={k,lat:m.lat,lon:m.lon,ids:[],name:m.m,county:m.c})).ids.push(m.id)}
   groups=Object.values(by);
   [...new Set(M.map(cty).filter(Boolean))].sort((a,b)=>(a.includes('(')-b.includes('('))||a.localeCompare(b)).forEach(c=>$('county').insertAdjacentHTML('beforeend',`<option>${esc(c)}</option>`));
-  renderAll();renderLog();
+  renderCats();renderAll();renderLog();
   const h=location.hash.match(/^#m(\d+)$/);if(h)openCard(+h[1]);
   const g=location.hash.match(/^#g(\d+)$/);if(g)openGroup(+g[1]);
   if(store.get('tracking',false))start();
@@ -218,8 +225,24 @@ function row(m,d){
   const extra=d!=null?`<span class="d">${fmt(d.m)}<small>${dir(d.b)}${m.ap?' · approx.':''}</small></span>`:'';
   return `<li><button class="row" data-id="${m.id}"><span class="sign" aria-hidden="true"></span><span class="t"><b>${esc(m.n)}${m.r?'<span class="tag rev">Revolution</span>':''}${m.x?'<span class="tag">HMdb</span>':''}${m.miss?'<span class="tag">missing?</span>':''}${m.fx?'<span class="tag" style="background:#1f9d5533">your spot</span>':''}</b><span>${esc(m.a||'')}${m.a?' · ':''}${esc(m.m)}</span></span>${extra}</button></li>`;
 }
+const CATS=[['R','Revolution'],['F','French & Indian War'],['P','Pre-Revolution'],['O','Post-Revolution'],['C','Civil War'],['1','WWI'],['2','WWII'],['I','Interesting events'],['H','Churches'],['U','Uncategorized']];
+const CN=Object.fromEntries(CATS);
+let CF=new Set(store.get('cats',[]));
+if(S.rev){CF=new Set(['R']);S.catAlert=true;delete S.rev;store.set('cats',[...CF]);store.set('settings',S)}
+const catOK=m=>!CF.size||[...(m.k||'U')].some(c=>CF.has(c));
+function renderCats(){
+  const base=S.xShow?M:M.filter(m=>!m.x),n={};
+  for(const m of base)for(const c of (m.k||'U'))n[c]=(n[c]||0)+1;
+  const h=`<button data-cat="" aria-pressed="${!CF.size}">All</button>`+CATS.filter(([c])=>n[c]).map(([c,t])=>`<button data-cat="${c}" aria-pressed="${CF.has(c)}">${esc(t)}<small>${n[c].toLocaleString()}</small></button>`).join('');
+  document.querySelectorAll('[data-cats]').forEach(el=>el.innerHTML=h);
+}
+document.addEventListener('click',e=>{
+  const b=e.target.closest('[data-cat]');if(!b)return;
+  const c=b.dataset.cat;if(!c)CF.clear();else CF.has(c)?CF.delete(c):CF.add(c);
+  store.set('cats',[...CF]);renderCats();renderNear();renderAll();redrawMap();
+});
 const cty=m=>m.c?m.c+(m.st?` (${m.st})`:''):'';
-const vis=()=>S.xShow?M:M.filter(m=>!m.x);
+const vis=()=>M.filter(m=>(S.xShow||!m.x)&&catOK(m));
 function nearby(p,n=40){
   return vis().map(m=>({m,d:{m:dist(p.lat,p.lon,m.lat,m.lon),b:bearing(p.lat,p.lon,m.lat,m.lon)}})).sort((a,b)=>a.d.m-b.d.m).slice(0,n);
 }
@@ -234,11 +257,11 @@ function renderNear(){
   $('nearList').innerHTML=h;
 }
 function renderAll(){
-  const q=$('q').value.trim().toLowerCase(),c=$('county').value,rv=$('revOnly').checked;
-  let L=vis().filter(m=>(!c||cty(m)===c)&&(!rv||m.r)&&(!q||(m.n+' '+(m.d||'')+' '+(m.a||'')+' '+m.m+' '+(m.st||'')).toLowerCase().includes(q)));
+  const q=$('q').value.trim().toLowerCase(),c=$('county').value;
+  let L=vis().filter(m=>(!c||cty(m)===c)&&(!q||(m.n+' '+(m.d||'')+' '+(m.a||'')+' '+m.m+' '+(m.st||'')).toLowerCase().includes(q)));
   if(pos)L=L.map(m=>({m,d:{m:dist(pos.lat,pos.lon,m.lat,m.lon),b:bearing(pos.lat,pos.lon,m.lat,m.lon)}})).sort((a,b)=>a.d.m-b.d.m);
   else L=L.map(m=>({m,d:null}));
-  $('allNote').textContent=`${L.length} of ${vis().length} markers${pos?', closest first':''}`+(L.length>200?' (showing 200)':'');
+  $('allNote').textContent=`${L.length.toLocaleString()} of ${M.filter(m=>S.xShow||!m.x).length.toLocaleString()} markers${CF.size?' in the chosen categories':''}${pos?', closest first':''}`+(L.length>200?' (showing 200)':'');
   $('allList').innerHTML=L.slice(0,200).map(x=>row(x.m,x.d)).join('')||'<li class="empty">No markers match.</li>';
 }
 function renderLog(){
@@ -263,6 +286,7 @@ function openCard(id){
     <div><dt>Location</dt><dd>${esc(m.a||'Not listed')}</dd></div>
     <div><dt>Town</dt><dd>${esc(m.m)}${m.c?`, ${esc(m.c)} County`:''}${m.st?`, ${esc(m.st)}`:''}</dd></div>
     ${d?`<div><dt>Distance</dt><dd>${esc(d)}${m.ap?' (to town center)':''}</dd></div>`:''}
+    <div><dt>Category</dt><dd>${esc([...(m.k||'U')].map(c=>CN[c]).join(' · '))}</dd></div>
     ${m.by||m.yr?`<div><dt>Erected</dt><dd>${esc([m.yr,m.by].filter(Boolean).join(' by '))}</dd></div>`:''}
     ${m.r?`<div><dt>Project</dt><dd><span class="tag rev" style="margin:0">Revolution</span></dd></div>`:''}
   </dl>
@@ -317,7 +341,7 @@ function rebuild(){
   for(const m of M){if(!m.ap)continue;const k=m.lat+','+m.lon;(by[k]||(by[k]={k,lat:m.lat,lon:m.lon,ids:[],name:m.m,county:m.c})).ids.push(m.id)}
   groups=Object.values(by);
   for(const k in alerted)if(k[0]==='g')delete alerted[k];
-  fixCount();renderNear();renderAll();if(map){map.remove();map=null;meDot=null}
+  fixCount();renderNear();renderAll();redrawMap()
 }
 function fixCount(){const n=Object.keys(fixes).length;$('fixN').textContent=n?`You’ve saved exact spots for ${n} marker${n>1?'s':''}. They’re stored on this phone only. Send them to Claude to add them to the app for good.`:'No saved spots yet. Open a marker’s card while standing at the sign and tap “save this spot.”';$('fixExport').hidden=!n}
 function fixCsv(){return 'id,name,town,county,latitude,longitude,accuracy_m,saved\n'+Object.entries(fixes).map(([id,f])=>{const m=M[id]||{};return [id,f.n,m.m,m.c,f.lat,f.lon,f.acc,new Date(f.t).toISOString()].map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')}).join('\n')}
@@ -331,12 +355,12 @@ $('fixExport').onclick=async()=>{
 // ---------- tabs ----------
 const tabs=['near','map','log','all','set'];
 tabs.forEach(t=>$('t-'+t).onclick=()=>{tabs.forEach(u=>{$('v-'+u).hidden=u!==t;$('t-'+u).setAttribute('aria-selected',u===t)});if(t==='all')renderAll();if(t==='map')showMap()});
-['q','county','revOnly'].forEach(i=>$(i).addEventListener('input',renderAll));
+['q','county'].forEach(i=>$(i).addEventListener('input',renderAll));
 
 // ---------- settings ----------
-const bind=[['sR','R','v'],['sTown','town','c'],['sTR','TR','v'],['sRev','rev','c'],['sSound','sound','c'],['sWake','wake','c'],['sAuto','auto','c'],['sX','xShow','c'],['sXA','xAlert','c']];
+const bind=[['sR','R','v'],['sTown','town','c'],['sTR','TR','v'],['sCat','catAlert','c'],['sSound','sound','c'],['sWake','wake','c'],['sAuto','auto','c'],['sX','xShow','c'],['sXA','xAlert','c']];
 bind.forEach(([id,k,t])=>{const el=$(id);if(t==='c')el.checked=S[k];else el.value=S[k];
-  el.addEventListener('change',()=>{S[k]=t==='c'?el.checked:+el.value;store.set('settings',S);if(k==='wake')wake();if(k==='xShow'){renderNear();renderAll();if(map){map.remove();map=null;meDot=null}}})});
+  el.addEventListener('change',()=>{S[k]=t==='c'?el.checked:+el.value;store.set('settings',S);if(k==='wake')wake();if(k==='xShow'){renderCats();renderNear();renderAll();redrawMap()}})});
 function notifNote(){
   const n=('Notification' in window)?Notification.permission:'unsupported';
   $('notifNote').textContent=n==='granted'?'Phone notifications are on.':n==='denied'?'Notifications are blocked for this site; you’ll still get the in-app banner and chime. Re-enable them in your browser settings.':n==='unsupported'?'This browser can’t show notifications here. On iPhone, add the app to your Home Screen first.':'You’ll be asked to allow notifications when you start tracking.';
@@ -384,13 +408,13 @@ function onPos(p){
   const fresh=k=>!alerted[k]||now-alerted[k]>COOLDOWN;
   // exact-location markers
   for(const m of M){
-    if(m.ap||(S.rev&&!m.r)||(m.x&&!(S.xShow&&S.xAlert)))continue;
+    if(m.ap||(S.catAlert&&!catOK(m))||(m.x&&!(S.xShow&&S.xAlert)))continue;
     const d=dist(pos.lat,pos.lon,m.lat,m.lon);
     if(d<=S.R+Math.min(pos.acc,100)&&fresh('m'+m.id)){alerted['m'+m.id]=now;log.push({id:m.id,t:now});fire(m.n,(m.d||m.a||'Historic marker').slice(0,120),'#m'+m.id,()=>openCard(m.id))}
   }
   // town-level groups
   if(S.town)groups.forEach((g,gi)=>{
-    const ids=S.rev?g.ids.filter(i=>M[i].r):g.ids;if(!ids.length)return;
+    const ids=S.catAlert?g.ids.filter(i=>catOK(M[i])):g.ids;if(!ids.length)return;
     if(dist(pos.lat,pos.lon,g.lat,g.lon)<=S.TR&&fresh('g'+gi)){alerted['g'+gi]=now;log.push({g:gi,t:now});
       fire(`Entering ${g.name}`,`${ids.length} historic marker${ids.length>1?'s':''} in this area. Tap to see them.`,'#g'+gi,()=>openGroup(gi))}
   });
@@ -439,18 +463,23 @@ function loadLeaflet(){
   });
   return leafletP;
 }
-async function showMap(){
+function redrawMap(){
+  if(!map)return;const v={c:map.getCenter(),z:map.getZoom()};map.remove();map=null;meDot=null;
+  if(!$('v-map').hidden)showMap(v);
+}
+async function showMap(view){
   if(map){map.invalidateSize();return}
   $('map').innerHTML='<p class="empty">Loading map…</p>';
   try{await loadLeaflet()}catch{$('map').innerHTML='<p class="empty">The map needs an internet connection. Try again when you have signal.</p>';return}
   $('map').innerHTML='';
-  map=L.map('map',{zoomControl:true}).setView(pos?[pos.lat,pos.lon]:[42.75,-73.9],pos?12:9);
+  map=L.map('map',{zoomControl:true});
+  if(view)map.setView(view.c,view.z);else map.setView(pos?[pos.lat,pos.lon]:[42.75,-73.9],pos?12:9);
   const cv=L.canvas({padding:.5,tolerance:6});
   L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}).addTo(map);
   // Approximate markers share their town's center point, so fan them out in a small spiral
   // (about 150 m to 900 m from the center) to give each one its own tappable dot.
   groups.forEach(g=>g.ids.forEach((id,k)=>{
-    const m=M[id],r=150*Math.sqrt(k+1),a=k*2.39996;
+    const m=M[id],r=150*Math.sqrt(k+1),a=k*2.39996;if(!catOK(m))return;
     const lat=g.lat+r*Math.cos(a)/111320,lon=g.lon+r*Math.sin(a)/(111320*Math.cos(rad(g.lat)));
     L.circleMarker([lat,lon],{renderer:cv,radius:7,color:'#1d3f8a',weight:2,dashArray:'3 3',fillColor:m.r?'#c8372d':'#f4c430',fillOpacity:.55})
       .bindTooltip(m.n+' (approx.)').on('click',()=>openCard(id)).addTo(map);
@@ -458,7 +487,7 @@ async function showMap(){
   // Thousands of HMdb dots: only draw them once zoomed in to town level, so the map stays quick.
   // and then only the ones in (or just around) the visible area.
   map.createPane('xp').style.zIndex=390;const cvx=L.canvas({pane:'xp',padding:.5,tolerance:6});
-  const xl=L.layerGroup().addTo(map),xm=new Map(),XS=S.xShow?M.filter(m=>m.x):[];
+  const xl=L.layerGroup().addTo(map),xm=new Map(),XS=S.xShow?M.filter(m=>m.x&&catOK(m)):[];
   const xz=()=>{
     const on=map.getZoom()>=11;$('xhint').hidden=on||!S.xShow;
     if(!on){xl.clearLayers();xm.clear();return}
@@ -469,12 +498,12 @@ async function showMap(){
     for(const [id,c] of xm)if(!keep.has(id)){xl.removeLayer(c);xm.delete(id)}
   };
   map.on('moveend',xz);
-  M.filter(m=>!m.ap&&!m.x).forEach(m=>{
+  M.filter(m=>!m.ap&&!m.x&&catOK(m)).forEach(m=>{
     L.circleMarker([m.lat,m.lon],{renderer:cv,radius:9,color:'#1d3f8a',weight:3,fillColor:m.r?'#c8372d':'#f4c430',fillOpacity:1})
       .bindTooltip(m.n).on('click',()=>openCard(m.id)).addTo(map);
   });
   map.on('dragstart',()=>{$('follow').checked=false});
-  mapPos(true);xz();
+  mapPos(!view);xz();
 }
 function mapPos(force){
   if(!map||!pos)return;
