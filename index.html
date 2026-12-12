@@ -578,15 +578,14 @@ async function showMap(view){
   }));
   // Thousands of HMdb dots: only draw them once zoomed in to town level, so the map stays quick.
   // and then only the ones in (or just around) the visible area.
-  map.createPane('xp').style.zIndex=390;const cvx=L.canvas({pane:'xp',padding:.5,tolerance:6});
   const xl=L.layerGroup().addTo(map),xm=new Map(),XS=S.xShow?M.filter(m=>m.x&&catOK(m)):[];
   const xz=()=>{
     const on=map.getZoom()>=11;$('xhint').hidden=on||!S.xShow;
     if(!on){xl.clearLayers();xm.clear();return}
     const b=map.getBounds().pad(.5),keep=new Set();
     for(const m of XS){if(!b.contains([m.lat,m.lon]))continue;keep.add(m.id);
-      if(!xm.has(m.id)){const c=L.circleMarker([m.lat,m.lon],{renderer:cvx,radius:6,color:'#1d3f8a',weight:2,fillColor:'#9fb6e6',fillOpacity:.9})
-        .bindTooltip(m.n+' (HMdb)').on('click',()=>openCard(m.id));xm.set(m.id,c);xl.addLayer(c)}}
+      if(!xm.has(m.id)){const c=L.circleMarker([m.lat,m.lon],{renderer:cv,radius:6,color:'#1d3f8a',weight:2,fillColor:'#9fb6e6',fillOpacity:.9})
+        .bindTooltip(m.n+' (HMdb)').on('click',()=>openCard(m.id));xm.set(m.id,c);xl.addLayer(c);c.bringToBack()}}
     for(const [id,c] of xm)if(!keep.has(id)){xl.removeLayer(c);xm.delete(id)}
   };
   map.on('moveend',xz);
