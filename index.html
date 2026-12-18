@@ -173,7 +173,7 @@ ul.list{list-style:none;margin:0;padding:0;display:grid;gap:8px}
   </section>
   <section id="v-all" hidden>
     <div class="tools">
-      <input type="search" id="q" placeholder="Search name, text, road or town" aria-label="Search markers">
+      <input type="search" id="q" placeholder="Search name, text, road or town" aria-label="Search markers" enterkeyhint="search" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
       <select id="county" class="chip" aria-label="County"><option value="">All counties</option></select>
     </div>
     <div class="cats" data-cats aria-label="Filter by category"></div>
@@ -289,13 +289,18 @@ function renderNear(){
   h+=all.map(x=>row(x.m,x.d)).join('');
   $('nearList').innerHTML=h;
 }
+// Search text ignores case, apostrophes and punctuation, and every word typed must appear somewhere.
+const norm=t=>String(t||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/['’‘`]/g,'').replace(/[^a-z0-9]+/g,' ');
+const hay=m=>m._s||(m._s=' '+norm([m.n,m.d,m.a,m.m,m.c,m.st,m.by,m.yr].join(' '))+' ');
 function renderAll(){
-  const q=$('q').value.trim().toLowerCase(),c=$('county').value;
-  let L=vis().filter(m=>(!c||cty(m)===c)&&(!q||(m.n+' '+(m.d||'')+' '+(m.a||'')+' '+m.m+' '+(m.st||'')).toLowerCase().includes(q)));
+  const words=norm($('q').value).split(' ').filter(Boolean),c=$('county').value;
+  let L=vis().filter(m=>(!c||cty(m)===c)&&(!words.length||words.every(w=>hay(m).includes(w))));
   if(pos)L=L.map(m=>({m,d:{m:dist(pos.lat,pos.lon,m.lat,m.lon),b:bearing(pos.lat,pos.lon,m.lat,m.lon)}})).sort((a,b)=>a.d.m-b.d.m);
   else L=L.map(m=>({m,d:null}));
   $('allNote').textContent=`${L.length.toLocaleString()} of ${M.filter(m=>S.xShow||!m.x).length.toLocaleString()} markers${CF.size?' in the chosen categories':''}${pos?', closest first':''}`+(L.length>200?' (showing 200)':'');
-  $('allList').innerHTML=L.slice(0,200).map(x=>row(x.m,x.d)).join('')||'<li class="empty">No markers match.</li>';
+  const hint=CF.size&&(words.length||c)?`<li class="note" style="margin:0">Only searching in ${esc([...CF].map(k=>CN[k]).join(', '))}. <button class="btn2" id="qAll" style="min-height:36px">Search all categories</button></li>`:'';
+  $('allList').innerHTML=hint+(L.slice(0,200).map(x=>row(x.m,x.d)).join('')||'<li class="empty">No markers match.</li>');
+  if($('qAll'))$('qAll').onclick=()=>{CF.clear();store.set('cats',[]);renderCats();renderNear();renderAll();redrawMap();sortLabel()};
 }
 function renderLog(){
   $('logList').innerHTML=log.slice().reverse().map(e=>{
@@ -463,7 +468,9 @@ $('fixExport').onclick=async()=>{
 // ---------- tabs ----------
 const tabs=['near','map','log','all','set'];
 tabs.forEach(t=>$('t-'+t).onclick=()=>{tabs.forEach(u=>{$('v-'+u).hidden=u!==t;$('t-'+u).setAttribute('aria-selected',u===t)});if(t==='all')renderAll();if(t==='map')showMap()});
-['q','county'].forEach(i=>$(i).addEventListener('input',renderAll));
+let qT;$('q').addEventListener('input',()=>{clearTimeout(qT);qT=setTimeout(renderAll,120)});
+$('county').addEventListener('input',renderAll);
+$('q').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();clearTimeout(qT);renderAll();$('q').blur()}});
 
 // ---------- settings ----------
 const bind=[['sR','R','v'],['sTown','town','c'],['sTR','TR','v'],['sCat','catAlert','c'],['sSound','sound','c'],['sWake','wake','c'],['sAuto','auto','c'],['sX','xShow','c'],['sXA','xAlert','c']];
